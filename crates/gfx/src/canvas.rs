@@ -57,6 +57,13 @@ pub struct Canvas {
     clips: Vec<sk::Mask>,
     saved: Vec<Saved>,
     scale: f32,
+    soft: bool,
+}
+
+/// Radius of a control in the Soft finish. Marks of a pixel or two, and the large corners of
+/// cards, which are chosen where they are drawn, stay as they are.
+fn rounder(r: f32) -> f32 {
+    r.max((r * (1. + 0.7 * ((r - 1.5) / 2.5).clamp(0., 1.))).min(17.))
 }
 
 impl Canvas {
@@ -71,13 +78,14 @@ impl Canvas {
             clips: vec![],
             saved: vec![],
             scale,
+            soft: false,
         }
     }
     /// Clears everything and resets state, reusing the allocation when the size is unchanged.
     pub fn reset(&mut self, w: f32, h: f32, scale: f32) {
         let px = |v: f32| ((v * scale).ceil() as u32).clamp(1, 16384);
         if (px(w), px(h)) != (self.pm.width(), self.pm.height()) {
-            *self = Canvas::new(w, h, scale);
+            *self = Canvas { soft: self.soft, ..Canvas::new(w, h, scale) };
         } else {
             self.pm.data_mut().fill(0);
             self.size = Size::new(w, h);
@@ -87,6 +95,17 @@ impl Canvas {
             self.saved.clear();
             self.scale = scale;
         }
+    }
+    /// Whether this canvas draws in the Soft finish: rounder controls, plain bars and arcs.
+    pub fn soft(&self) -> bool {
+        self.soft
+    }
+    pub fn set_soft(&mut self, soft: bool) {
+        self.soft = soft;
+    }
+    fn radii(&self, r: impl Into<Radii>) -> Radii {
+        let Radii(a, b, c, d) = r.into();
+        if self.soft { Radii(rounder(a), rounder(b), rounder(c), rounder(d)) } else { Radii(a, b, c, d) }
     }
     pub fn size(&self) -> Size {
         self.size
@@ -170,7 +189,7 @@ impl Canvas {
         self.clips.push(m);
     }
     pub fn clip_rrect(&mut self, r: Rect, radii: impl Into<Radii>) {
-        self.clip_path(&Path::rrect(r, radii));
+        self.clip_path(&Path::rrect(r, self.radii(radii)));
     }
 
     // ---- shapes ----
@@ -208,12 +227,12 @@ impl Canvas {
         self.fill_path(&Path::rect(r), paint);
     }
     pub fn fill_rrect(&mut self, r: Rect, radii: impl Into<Radii>, paint: impl Into<Paint>) {
-        self.fill_path(&Path::rrect(r, radii), paint);
+        self.fill_path(&Path::rrect(r, self.radii(radii)), paint);
     }
     /// Stroke drawn fully inside `r`, like a CSS border.
     pub fn stroke_rrect(&mut self, r: Rect, radii: impl Into<Radii>, width: f32, paint: impl Into<Paint>) {
         let h = width / 2.;
-        let Radii(a, b, c, d) = radii.into();
+        let Radii(a, b, c, d) = self.radii(radii);
         let q = |v: f32| (v - h).max(0.);
         self.stroke_path(&Path::rrect(r.inset(h), Radii(q(a), q(b), q(c), q(d))), width, paint);
     }
@@ -242,7 +261,7 @@ impl Canvas {
     pub fn ring(&mut self, c: Point, r: f32, width: f32, t: f32, track: Color, fill: impl Into<Paint>) {
         use std::f32::consts::{FRAC_PI_2, TAU};
         let (t, fill) = (t.clamp(0., 1.), fill.into());
-        if r < 13. {
+        if r < 13. || self.soft {
             self.stroke_circle(c, r, width, track);
             if t > 0. {
                 let p = PathBuilder::new().arc(c, r, -FRAC_PI_2, t * TAU, false).build();
@@ -268,6 +287,13 @@ impl Canvas {
     /// Level as a row of cells, like the scale on an instrument. Bars under 3 px high are lines.
     pub fn bar(&mut self, r: Rect, t: f32, track: Color, fill: impl Into<Paint>) {
         let t = t.clamp(0., 1.);
+        if self.soft {
+            self.fill_rrect(r, r.h / 2., track);
+            if t > 0. {
+                self.fill_rrect(rect(r.x, r.y, (r.w * t).max(r.h).min(r.w), r.h), r.h / 2., fill);
+            }
+            return;
+        }
         if r.h < 3. {
             self.fill_rect(r, track);
             return self.fill_rect(rect(r.x, r.y, r.w * t, r.h), fill);
@@ -301,6 +327,7 @@ impl Canvas {
         let k = self.eff_scale() / 2.; // half resolution is indistinguishable once blurred
         let b = r.inset(-pad);
         let mut c = Canvas::new(b.w, b.h, k.max(0.25));
+        c.soft = self.soft;
         c.fill_rrect(rect(pad, pad, r.w, r.h), radius, color);
         let (w, h) = (c.pm.width() as usize, c.pm.height() as usize);
         box_blur_premul(c.pm.data_mut(), w, h, (blur * k / 2.).max(1.) as usize);

@@ -96,7 +96,9 @@ pub fn theme_ids(c: &Config) -> Vec<String> {
 
 pub fn appearance(cx: &Cx) -> Vec<Section> {
     let c = cx.config;
-    let mut out = vec![section("Theme", vec![Row::new("themes", "", "", Control::Custom(Custom::Themes)).words("theme colour color dark light glass background")])];
+    let mut out = vec![section("", vec![
+        Row::new("finish", "Finish", "Soft has filled cards and round ends. Crisp has thin lines and small corners.", choice(c.finish, Finish::ALL, |f| if f == Finish::Soft { "Soft" } else { "Crisp" }, |c, v| c.finish = v)).words("look style shape rounded corners buttons"),
+    ]), section("Theme", vec![Row::new("themes", "", "", Control::Custom(Custom::Themes)).words("theme colour color dark light glass background")])];
     if let Some(i) = custom_index(c) {
         out.push(editor(&c.custom_themes[i]));
     }

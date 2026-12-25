@@ -498,8 +498,9 @@ impl Tile {
         };
         let q = rect(b.x, b.y + 32., 20., 20.);
         let hv = self.hover.value(&Hit::TodoToggle(t.id));
-        c.fill_rrect(q, 4., k.accent.fade(0.25 * hv));
-        c.stroke_rrect(q, 4., 1.6, k.accent);
+        let rad = if c.soft() { 10. } else { 4. };
+        c.fill_rrect(q, rad, k.accent.fade(0.25 * hv));
+        c.stroke_rrect(q, rad, 1.6, k.accent);
         if hv > 0.01 {
             c.icon(Icon::Check, q.inset(3.), 2.6, k.accent.fade(hv));
         }

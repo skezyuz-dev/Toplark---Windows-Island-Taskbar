@@ -54,9 +54,17 @@ impl Start {
         }
 
         let q = self.search_box(cx);
-        c.fill_rect(rect(q.x + 4., q.bottom() - 1., q.w - 8., 1.), t.text.fade(0.24));
-        c.fill_rect(rect(q.x + 4., q.bottom() - 1.5, if self.searching() { q.w - 8. } else { 28. }, 2.), t.accent);
-        c.icon(Icon::Search, rect(q.x + 8., q.y + 12.5, 17., 17.), 2., t.text_dim);
+        if c.soft() {
+            let f = q.inset_xy(0., 1.);
+            c.fill_rrect(f, f.h / 2., t.card);
+            if self.searching() {
+                c.stroke_rrect(f, f.h / 2., 1.5, t.accent.fade(0.8));
+            }
+        } else {
+            c.fill_rect(rect(q.x + 4., q.bottom() - 1., q.w - 8., 1.), t.text.fade(0.24));
+            c.fill_rect(rect(q.x + 4., q.bottom() - 1.5, if self.searching() { q.w - 8. } else { 28. }, 2.), t.accent);
+        }
+        c.icon(Icon::Search, rect(q.x + if c.soft() { 13. } else { 8. }, q.y + 12.5, 17., 17.), 2., t.text_dim);
         self.field.draw(c, rect(q.x + 38., q.y, q.w - 54., q.h), &field_style(t.text), t, t.accent, self.blink < 0.53);
 
         if self.searching() {
@@ -102,7 +110,9 @@ impl Start {
                     T::Letter(l) => {
                         self.mark(c, *it, rect(r.x, r.y + 2., 34., r.h - 4.), 4., cx);
                         c.text_mid(&l.to_string(), rect(r.x + 12., r.y, 40., r.h), &TextStyle::new(17., t.accent).display());
-                        c.fill_rect(rect(r.x + 36., r.center().y, r.w - 44., 1.), t.text.fade(0.14));
+                        if !c.soft() {
+                            c.fill_rect(rect(r.x + 36., r.center().y, r.w - 44., 1.), t.text.fade(0.14));
+                        }
                     }
                     T::Listed(i) => {
                         let Some(a) = self.listed(*i, cx) else { continue };
@@ -121,7 +131,7 @@ impl Start {
         if !self.jump {
             self.list.bar(c, v, t);
         }
-        c.fill_rect(rect(v.x - 12., v.y, 1., v.h - 4.), t.text.fade(0.18));
+        c.fill_rect(rect(v.x - 12., v.y, 1., v.h - 4.), t.text.fade(if c.soft() { 0.07 } else { 0.18 }));
     }
 
     fn paint_side(&self, c: &mut Canvas, cx: &Cx) {
@@ -189,7 +199,9 @@ impl Start {
             StartItem::Folder { apps, .. } => {
                 let q = r.inset(1.);
                 c.fill_rrect(q, 6., cx.theme.card);
-                c.stroke_rrect(q, 6., 1., cx.theme.border);
+                if !c.soft() {
+                    c.stroke_rrect(q, 6., 1., cx.theme.border);
+                }
                 for (i, a) in apps.iter().take(4).enumerate() {
                     let (n, img) = app_of(a, cx);
                     let e = q.w * 0.37;
@@ -292,7 +304,11 @@ impl Start {
         if let Some(r) = self.rect_of(T::User) {
             self.mark(c, T::User, r, 4., cx);
             let a = rect(r.x + 6., r.y + 5., 28., 28.);
-            c.stroke_rrect(a, 5., 1.2, t.accent);
+            if c.soft() {
+                c.fill_circle(a.center(), a.w / 2., t.accent.fade(0.22));
+            } else {
+                c.stroke_rrect(a, 5., 1.2, t.accent);
+            }
             let name = if self.user.trim().is_empty() { "Account" } else { self.user.trim() };
             let first: String = name.chars().next().into_iter().flat_map(char::to_uppercase).collect();
             c.text_mid(&first, a, &TextStyle::new(17., t.accent).display().center());

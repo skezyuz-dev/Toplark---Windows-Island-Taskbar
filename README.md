@@ -56,7 +56,8 @@ Alt+Tab comes in three styles: ring, fan and flip.
 
 ## Themes
 
-15 themes and an editor for your own.
+16 themes, an editor for your own, and two finishes for all of them: Soft, with filled cards and round
+ends, and Crisp, with thin lines and small corners.
 
 ![The desktop in six themes](docs/images/themes.jpg)
 

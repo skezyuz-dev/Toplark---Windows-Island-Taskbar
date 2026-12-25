@@ -227,12 +227,17 @@ pub fn draw(c: &mut Canvas, w: TaskbarWidget, r: Rect, cx: &Cx, vertical: bool, 
     use TaskbarWidget::*;
     let t = cx.theme;
     if w != None {
+        if c.soft() {
+            c.fill_rrect(r, (r.w.min(r.h) / 2.).min(15.), t.card.mix(t.card_hover, 0.7 * hover));
+        }
         // No card, only a rule at the start: the bar reads as one line of notes.
-        if hover > 0.01 {
+        if hover > 0.01 && !c.soft() {
             c.fill_rrect(r, 4., t.card_hover.fade(0.7 * hover));
         }
         let q = if vertical { rect(r.x + r.w * 0.2, r.y - 4.5, r.w * 0.6, 1.) } else { rect(r.x - 4.5, r.y + r.h * 0.12, 1., r.h * 0.76) };
-        c.fill_rect(q, t.text.fade(0.2));
+        if !c.soft() {
+            c.fill_rect(q, t.text.fade(0.2));
+        }
     }
     let dim = small(t.text_dim);
     match w {
@@ -368,7 +373,10 @@ fn draw_stats(c: &mut Canvas, r: Rect, cx: &Cx, vertical: bool) {
         let mid = q.y + q.h / 2.;
         c.text_mid(s.name, rect(q.x, mid - 14., 30., 12.), &TextStyle::new(10.5, t.text_dim).label());
         c.text_mid(&s.note, rect(q.x + 26., mid - 14., q.w - 26., 12.), &note.right());
-        c.text_mid(&s.value, rect(q.x, mid - 1.5, 38., 15.), &value(t.text));
+        // "100%" is wider than its place.
+        let st = value(t.text);
+        let st = st.size(st.size * (37. / measure(&s.value, &st).max(1.)).min(1.));
+        c.text_mid(&s.value, rect(q.x, mid - 1.5, 40., 15.), &st);
         sparkline(c, rect(q.x + 39., mid - 0.5, q.w - 39., 13.), s.hist.iter().copied(), Some(100.), col, true);
     }
 }

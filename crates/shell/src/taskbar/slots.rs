@@ -193,6 +193,7 @@ impl Taskbar {
         let cfg = &cx.config.taskbar;
         let zoom = if cfg.dock_zoom.is_finite() { cfg.dock_zoom.clamp(1., 1.7) } else { 1. };
         let mut g = Geo::new(cfg.side, cfg.shape, cfg.height);
+        g.soft = cx.config.finish == Finish::Soft;
         let first = self.slots.is_empty();
         let want = self.wanted(&g, cx);
         let total: f32 = want.iter().map(|w| w.1).sum();

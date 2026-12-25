@@ -245,8 +245,9 @@ impl Ui<'_> {
         } else {
             (self.t.card.mix(self.t.card_hover, g), self.t.text)
         };
-        self.c.fill_rrect(r, 6., bg);
-        if !primary {
+        let soft = self.c.soft();
+        self.c.fill_rrect(r, if soft { r.h / 2. } else { 6. }, bg);
+        if !primary && !soft {
             self.c.stroke_rrect(r, 6., 1., self.t.text.fade(lerp(0.26, 0.5, g)));
         }
         let st = TextStyle::new(12.5, fg).medium();
@@ -397,11 +398,16 @@ impl Input {
     pub fn draw(&self, ui: &mut Ui, id: Id, r: Rect, icon: Option<Icon>) {
         let f = self.field.focused;
         let g = ui.hot(id, r, What::Field);
-        ui.c.fill_rrect(r, 6., ui.t.card.mix(ui.t.card_hover, g * 0.6));
+        let soft = ui.c.soft();
+        ui.c.fill_rrect(r, if soft { r.h / 2. } else { 6. }, ui.t.card.mix(ui.t.card_hover, g * 0.6));
         // A line to write on; it takes the accent while typing.
         let line = if f { ui.accent } else { ui.t.text.fade(lerp(0.3, 0.55, g)) };
-        ui.c.fill_rect(rect(r.x, r.bottom() - 1.5, r.w, 1.5), line);
-        let mut inner = r.inset_xy(10., 0.);
+        if !soft {
+            ui.c.fill_rect(rect(r.x, r.bottom() - 1.5, r.w, 1.5), line);
+        } else if f {
+            ui.c.stroke_rrect(r, r.h / 2., 1.5, line);
+        }
+        let mut inner = r.inset_xy(if soft { 13. } else { 10. }, 0.);
         if let Some(i) = icon {
             ui.c.icon(i, rect(inner.x, r.y + (r.h - 14.) / 2., 14., 14.), 2., ui.t.text_dim);
             inner = rect(inner.x + 21., r.y, inner.w - 21., r.h);

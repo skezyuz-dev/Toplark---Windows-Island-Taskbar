@@ -183,6 +183,7 @@ fn render(s: &Shot, theme: &Theme, cell: Size, wall: &Image, bd: &Backdrop, out:
     let mut i = Ledge::new();
     let zero = pt(0., 0.);
     let mut c = Canvas::new(1., 1., scale);
+    c.set_soft(true);
     let mut settle = |i: &mut Ledge, st: &State, n: usize| {
         let cx = mk(st, s, theme, bd, zero);
         for k in 0..n {
@@ -224,6 +225,7 @@ fn render(s: &Shot, theme: &Theme, cell: Size, wall: &Image, bd: &Backdrop, out:
         LedgeSide::Right => pt(cell.w - w.w, (cell.h - w.h) / 2.),
     };
     let mut c = Canvas::new(w.w, w.h, scale);
+    c.set_soft(true);
     i.draw(&mut c, &mk(st, s, theme, bd, o));
     out.image_rect(wall, rect(at.x, at.y, cell.w, cell.h), 1.);
     out.image_rect(&c.to_image(), rect(at.x + o.x, at.y + o.y, c.px_width() as f32 / scale, c.px_height() as f32 / scale), 1.);
@@ -235,6 +237,7 @@ fn sheet(shots: &[Shot], theme: &Theme, cell: Size, cols: usize, scale: f32) -> 
     let bd = Backdrop { image: blur_image(&wall, 4), size: cell };
     let rows = shots.len().div_ceil(cols);
     let mut out = Canvas::new((cell.w + 6.) * cols as f32, (cell.h + 6.) * rows as f32, scale);
+    out.set_soft(true);
     for (i, s) in shots.iter().enumerate() {
         let at = pt((i % cols) as f32 * (cell.w + 6.), (i / cols) as f32 * (cell.h + 6.));
         render(s, theme, cell, &wall, &bd, &mut out, at, scale);
@@ -260,6 +263,7 @@ fn times() {
                 i.open(t);
             }
             let mut c = Canvas::new(1., 1., 1.5);
+            c.set_soft(true);
             let mut frame = |i: &mut Ledge| {
                 i.update(1. / 60., &cx);
                 let w = i.window(&cx);

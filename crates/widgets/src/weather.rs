@@ -67,7 +67,15 @@ impl Tile {
         let (y0, y1) = (r.y + 18., r.bottom() - if art { 42. } else { 20. });
         let at = |i: usize| pt(r.x + step * (i as f32 + 0.5), y1 - (y1 - y0) * (list[i].1 - lo) / (hi - lo).max(1.));
         let pts: Vec<Point> = (0..n).map(at).collect();
-        c.polyline(&pts, 1.5, k.accent);
+        let soft = c.soft();
+        if soft {
+            let mut b = PathBuilder::new();
+            b.move_to(pts[0].x, pts[0].y);
+            toplark_ui::curve(&mut b, &pts);
+            c.stroke_path(&b.build(), 2., k.accent.fade(0.75));
+        } else {
+            c.polyline(&pts, 1.5, k.accent);
+        }
         for (i, (h, t, sky)) in list.iter().enumerate() {
             let q = pts[i];
             // Rain and snow hours stand on a dotted stem.
@@ -78,11 +86,15 @@ impl Tile {
                     y += 4.;
                 }
             }
-            c.fill_rect(rect(q.x - 2.5, q.y - 2.5, 5., 5.), k.accent);
+            if soft {
+                c.fill_circle(q, 3., k.accent);
+            } else {
+                c.fill_rect(rect(q.x - 2.5, q.y - 2.5, 5., 5.), k.accent);
+            }
             c.text_in(&fmt::temp(*t, cx.config), rect(q.x - step / 2., q.y - 19., step + 2., 14.), &ui(11., k.text).medium().center());
             let day = *h >= w.sunrise.hour() && *h < w.sunset.hour().max(1);
             if art {
-                sky_art(c, rect(q.x - 8., r.bottom() - 34., 16., 16.), *sky, day, Some(k.dim));
+                sky_art(c, rect(q.x - 8., r.bottom() - 34., 16., 16.), *sky, day, if soft { None } else { Some(k.dim) });
             }
             let label = if cx.config.clock_24h { format!("{h:02}") } else { format!("{} {}", if h % 12 == 0 { 12 } else { h % 12 }, if *h < 12 { "am" } else { "pm" }) };
             c.text_in(&label, rect(q.x - step / 2., r.bottom() - 14., step, 13.), &ui(10., k.dim).center());
@@ -122,7 +134,9 @@ impl Tile {
         let w = on_line(c, &a.aqi.to_string(), b.x, b.y + big * 0.72, display(big, k.text));
         let x = b.x + w + 10.;
         c.text_in(name, rect(x, b.y - 3., b.right() - x, 19.), &label(15., col));
-        c.text_in(&format!("PM2.5 {:.0}, PM10 {:.0}", a.pm25, a.pm10), rect(x, b.y + 16., b.right() - x, 15.), &ui(11.5, k.dim));
+        if b.bottom() - 13. > b.y + 30. {
+            c.text_in(&format!("PM2.5 {:.0}, PM10 {:.0}", a.pm25, a.pm10), rect(x, b.y + 16., b.right() - x, 15.), &ui(11.5, k.dim));
+        }
         // Six steps, the present one standing taller with a pointer under it.
         let y = b.bottom() - 9.;
         let gap = 3.;

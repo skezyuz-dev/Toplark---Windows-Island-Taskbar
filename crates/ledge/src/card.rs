@@ -36,10 +36,16 @@ const ENDS: f32 = 66.;
 pub fn dial(ui: &mut Ui, list: &[Tab], tab: Tab, dot: f32, state: (bool, bool), y: f32) {
     let t = ui.t;
     let (pinned, index) = state;
-    ui.c.fill_rect(rect(L, y, R - L, 1.), t.text.fade(0.14));
+    let soft = ui.c.soft();
+    if !soft {
+        ui.c.fill_rect(rect(L, y, R - L, 1.), t.text.fade(0.14));
+    }
     let mid = W / 2.;
     let band = rect(L + ENDS, y + 1., R - L - 2. * ENDS, DIAL - 1.);
-    let st = ui.st(14.).label();
+    let st = ui.st(if soft { 13. } else { 14. }).label();
+    if soft {
+        ui.c.fill_rrect(rect(band.x, y + 8., band.w, 28.), 14., t.card);
+    }
     // Where each name stands on the scale.
     let mut end = 0.;
     let at: Vec<(f32, f32)> = list
@@ -52,11 +58,19 @@ pub fn dial(ui: &mut Ui, list: &[Tab], tab: Tab, dot: f32, state: (bool, bool), 
         .collect();
     let i = (dot.max(0.) as usize).min(at.len() - 1);
     let next = at[(i + 1).min(at.len() - 1)].0;
-    let here = at[i].0 + (next - at[i].0) * (dot - i as f32).clamp(0., 1.);
+    let stop = at[i].0 + (next - at[i].0) * (dot - i as f32).clamp(0., 1.);
+    // The scale always has the open tab in the middle; the soft strip stops at its ends.
+    let half = band.w / 2. - 1.;
+    let here = if !soft { stop } else if end + 2. <= 2. * half { end / 2. - 17. } else { stop.clamp(half - 17., end - 17. - half) };
     let far = |x: f32| 1. - ((x - mid).abs() / (band.w / 2.)).min(1.).powi(2);
     const TICK: f32 = 8.5;
     let first = ((here - band.w / 2.) / TICK).ceil() as i32;
-    for n in first..first + (band.w / TICK) as i32 + 1 {
+    if soft && !index {
+        // A lens as wide as the name under it.
+        let w = at[i].1 + (at[(i + 1).min(at.len() - 1)].1 - at[i].1) * (dot - i as f32).clamp(0., 1.) + 28.;
+        ui.c.fill_rrect(rect(mid + stop - here - w / 2., y + 10., w, 24.), 12., t.card_hover);
+    }
+    for n in first..first + if soft { 0 } else { (band.w / TICK) as i32 + 1 } {
         let x = mid + n as f32 * TICK - here;
         let long = n.rem_euclid(5) == 0;
         ui.c.fill_rect(rect(x, y + 1., 1., if long { 7. } else { 4. }), t.text.fade(0.34 * far(x)));
@@ -69,17 +83,20 @@ pub fn dial(ui: &mut Ui, list: &[Tab], tab: Tab, dot: f32, state: (bool, bool), 
         }
         let g = ui.hot(Id("tab", i as u64), r, What::Msg);
         let on = if index { 0. } else { 1. - (dot - i as f32).abs().min(1.) };
+        // A name that runs off the strip fades with the part that is gone.
+        let seen = crate::view::intersect(rect(c - w / 2., band.y, w, 1.), band.inset_xy(9., 0.)).w / w;
+        let far = |x: f32| if soft { seen * seen * seen * 0.9 + 0.1 * seen } else { far(x) };
         let col = t.text_dim.mix(t.text, on.max(g)).fade(far(c + (mid - c).signum() * w / 3.).max(on));
         ui.c.scoped(|cv| {
             cv.clip_rrect(band, 0.);
             cv.text_mid(tabs::name(*k), rect(c - w / 2., y + 11., w + 3., 22.), &st.color(col));
             if waits(*k, ui.cx) {
-                cv.fill_rect(rect(c + w / 2. + 4., y + 15., 4., 4.), t.warn.fade(far(c).max(0.4)));
+                cv.fill_rrect(rect(c + w / 2. + 4., y + 15., 4., 4.), if soft { 2. } else { 0. }, t.warn.fade(far(c).max(0.4)));
             }
         });
     }
     // The needle.
-    if !index {
+    if !index && !soft {
         let tip = PathBuilder::new().move_to(mid - 5., y).line_to(mid + 5., y).line_to(mid + 1., y + 6.).line_to(mid + 1., y + 10.).line_to(mid - 1., y + 10.).line_to(mid - 1., y + 6.).close().build();
         ui.c.fill_path(&tip, ui.accent);
     }
@@ -89,7 +106,7 @@ pub fn dial(ui: &mut Ui, list: &[Tab], tab: Tab, dot: f32, state: (bool, bool), 
     let word = if index { "Back" } else { "All" };
     ui.c.text_mid(word, rect(L, y + 10., 40., 22.), &st);
     if !index && list.iter().any(|k| *k != tab && waits(*k, ui.cx)) {
-        ui.c.fill_rect(rect(L + measure(word, &st) + 5., y + 15., 4., 4.), t.warn);
+        ui.c.fill_rrect(rect(L + measure(word, &st) + 5., y + 15., 4., 4.), if soft { 2. } else { 0. }, t.warn);
     }
     let r = rect(R - 54., y + 8., 26., 26.);
     let g = ui.hot_tip(Id("pin", 0), r, What::Msg, if pinned { "Let it close" } else { "Keep open" });
@@ -117,8 +134,12 @@ pub fn index(ui: &mut Ui, list: &[Tab], tab: Tab) {
         let r = rect(L + (i / rows) as f32 * (w + 18.), 13. + (i % rows) as f32 * LINE, w, LINE);
         let g = ui.hot(Id("tab", i as u64), r, What::Msg);
         let on = *k == tab;
-        ui.c.fill_rect(rect(r.x, r.bottom() - 1., r.w, 1.), t.text.fade(0.14));
-        ui.c.fill_rect(rect(r.x, r.bottom() - 1.5, r.w * if on { 0.16 } else { g }, 2.), ui.accent);
+        if ui.c.soft() {
+            ui.c.fill_rrect(rect(r.x - 9., r.y + 2., r.w + 14., r.h - 4.), 15., t.card_hover.fade(if on { 1. } else { 0.7 * g }));
+        } else {
+            ui.c.fill_rect(rect(r.x, r.bottom() - 1., r.w, 1.), t.text.fade(0.14));
+            ui.c.fill_rect(rect(r.x, r.bottom() - 1.5, r.w * if on { 0.16 } else { g }, 2.), ui.accent);
+        }
         let st = ui.st(15.).label().color(if on { ui.accent } else { t.text.fade(0.8 + 0.2 * g) });
         let name = tabs::name(*k);
         ui.c.text_mid(name, rect(r.x + 5. * g, r.y, r.w - 12., r.h - 2.), &st);

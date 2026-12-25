@@ -236,14 +236,18 @@ impl Music {
         let y = 126.;
         let btn = |ui: &mut Ui, name, r: Rect, icon, can: bool, a, tip| {
             let g = if can { ui.hot_tip(Id(name, 0), r, What::Act(a), tip) } else { 0. };
-            ui.c.stroke_rrect(r, 6., 1., t.text.fade(lerp(0.24, 0.6, g)));
+            if ui.c.soft() {
+                ui.c.fill_rrect(r, r.h / 2., t.text.fade(lerp(0.12, 0.22, g)));
+            } else {
+                ui.c.stroke_rrect(r, 6., 1., t.text.fade(lerp(0.24, 0.6, g)));
+            }
             ui.c.icon_solid(icon, r.centered(14., 14.), t.text.fade(if can { lerp(0.8, 1., g) } else { 0.3 }));
         };
         btn(ui, "prev", rect(L, y, 32., 28.), Icon::SkipBack, m.can_prev, Action::MediaPrev, "Previous");
         let r = rect(L + 37., y, 54., 28.);
         let g = ui.hot(Id("play", 0), r, What::Act(Action::MediaPlayPause));
         let r = if ui.touch.is_pressed(Id("play", 0)) { r.inset(1.) } else { r };
-        ui.c.fill_rrect(r, 6., ui.accent.mix(t.text, g * 0.18));
+        ui.c.fill_rrect(r, if ui.c.soft() { r.h / 2. } else { 6. }, ui.accent.mix(t.text, g * 0.18));
         ui.c.icon_solid(if m.playing { Icon::Pause } else { Icon::Play }, r.centered(15., 15.), on(ui.accent));
         btn(ui, "next", rect(L + 96., y, 32., 28.), Icon::SkipForward, m.can_next, Action::MediaNext, "Next");
         buttons(ui, self.lyrics, y);
@@ -341,7 +345,7 @@ fn buttons(ui: &mut Ui, lyrics: bool, y: f32) {
         let r = rect(L + 142., y, 28., 28.);
         ui.icon_btn(Id("lyrics", 0), r, Icon::Captions, 16., if lyrics { "Hide lyrics" } else { "Lyrics" }, What::Msg);
         if lyrics {
-            ui.c.fill_rect(rect(r.x + 7., r.bottom() - 2., 14., 2.), ui.accent);
+            ui.c.fill_rrect(rect(r.x + 7., r.bottom() - 2., 14., 2.), 1., ui.accent);
         }
     }
     ui.icon_btn(Id("palette", 0), rect(L + 172., y, 28., 28.), Icon::Palette, 16., "Themes", What::Msg);

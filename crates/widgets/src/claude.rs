@@ -130,7 +130,7 @@ impl Tile {
             }
             let (word, col) = agent_status(x.agent.status, t);
             // Status is the coloured edge of the row, and the first word under the title.
-            c.fill_rect(rect(row.x, row.y, 3., row.h - 2.), col);
+            c.fill_rrect(rect(row.x, row.y, 3., row.h - 2.), if c.soft() { 1.5 } else { 0. }, col);
             let age = fmt::ago((now - x.agent.since).num_seconds());
             let aw = c.text_in(&age, rect(row.x, row.y + 1., row.w, 16.), &ui(11.5, k.faint).right()).w;
             c.text_in(&x.agent.title, rect(row.x + 11., row.y, row.w - aw - 19., 17.), &ui(13., k.text).medium());

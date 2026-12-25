@@ -36,9 +36,10 @@ impl Settings {
         let t = cx.theme;
         let f = frame(cx);
         self.hits.begin();
-        c.shadow(f.offset(0., 3.), RADIUS, 12., Color::black(if t.light { 0.25 } else { 0.5 }));
-        toplark_ui::paint_surface(c, &Path::rrect(f, RADIUS), cx);
-        c.stroke_rrect(f.inset(0.5), RADIUS, 1., t.border);
+        let round = if c.soft() { 20. } else { RADIUS };
+        c.shadow(f.offset(0., 3.), round, 12., Color::black(if t.light { 0.25 } else { 0.5 }));
+        toplark_ui::paint_surface(c, &Path::rrect(f, round), cx);
+        c.stroke_rrect(f.inset(0.5), round, 1., t.border);
         self.drag = rect(f.x, f.y, f.w - TITLE, TITLE);
 
         let body = rect(f.x + NAV, f.y + TITLE, f.w - NAV, f.h - TITLE);
@@ -46,8 +47,10 @@ impl Settings {
         let searching = !self.search.text.trim().is_empty();
         let title = if searching { "Search" } else { PAGES[self.page].title };
         c.text_mid(title, rect(body.x + 28., f.y + 5., body.w - 90., TITLE), &TextStyle::new(25., t.text).display());
-        c.fill_rect(rect(body.x + 28., body.y, body.w - 56., 1.), t.text.fade(0.18));
-        c.fill_rect(rect(body.x + 28., body.y - 0.5, 28., 2.), toplark_ui::accent(cx));
+        if !c.soft() {
+            c.fill_rect(rect(body.x + 28., body.y, body.w - 56., 1.), t.text.fade(0.18));
+            c.fill_rect(rect(body.x + 28., body.y - 0.5, 28., 2.), toplark_ui::accent(cx));
+        }
         self.draw_nav(c, rect(f.x, f.y, NAV, f.h), searching, cx);
         self.draw_page(c, body, sections, cx);
 
@@ -62,9 +65,16 @@ impl Settings {
         c.text_mid(APP_NAME, rect(r.x + 20., r.y + 6., r.w, TITLE), &TextStyle::new(19., t.text).label());
         let q = rect(r.x + 14., r.y + TITLE, r.w - 28., 30.);
         let line = if self.search.focused { toplark_ui::accent(cx) } else { t.text.fade(0.3) };
-        c.fill_rect(rect(q.x, q.bottom() - 1.5, q.w, if self.search.focused { 2. } else { 1. }), line);
-        c.icon(Icon::Search, rect(q.x + 4., q.center().y - 7., 14., 14.), 2., t.text_faint);
-        let inner = rect(q.x + 26., q.y, q.w - 52., q.h);
+        if c.soft() {
+            c.fill_rrect(q, q.h / 2., t.card);
+            if self.search.focused {
+                c.stroke_rrect(q, q.h / 2., 1.5, line);
+            }
+        } else {
+            c.fill_rect(rect(q.x, q.bottom() - 1.5, q.w, if self.search.focused { 2. } else { 1. }), line);
+        }
+        c.icon(Icon::Search, rect(q.x + if c.soft() { 9. } else { 4. }, q.center().y - 7., 14., 14.), 2., t.text_faint);
+        let inner = rect(q.x + if c.soft() { 30. } else { 26. }, q.y, q.w - 56., q.h);
         self.search_rect = inner;
         self.search.draw(c, inner, &TextStyle::new(12.5, t.text), t, toplark_ui::accent(cx), self.caret_on());
         self.hits.add(q, Hit::Search);
@@ -81,7 +91,11 @@ impl Settings {
             let on = i == self.page && !searching;
             let hv = self.hover.value(&Hit::Nav(i));
             // The open page is marked in the margin and set in italics, like a chapter.
-            c.fill_rect(rect(r.x, q.y + 5., if on { 4. } else { 4. * hv }, q.h - 10.), if on { toplark_ui::accent(cx) } else { t.text.fade(0.3) });
+            if c.soft() {
+                c.fill_rrect(q, 9., t.card_hover.fade(if on { 1. } else { 0.6 * hv }));
+            } else {
+                c.fill_rect(rect(r.x, q.y + 5., if on { 4. } else { 4. * hv }, q.h - 10.), if on { toplark_ui::accent(cx) } else { t.text.fade(0.3) });
+            }
             let col = if on { t.text } else { t.text_dim.mix(t.text, hv) };
             c.icon(p.icon, rect(q.x + 6., q.center().y - 8., 16., 16.), 1.8, if on { toplark_ui::accent(cx) } else { col });
             let st = if on { TextStyle::new(15.5, col).label() } else { TextStyle::new(13., col).medium() };

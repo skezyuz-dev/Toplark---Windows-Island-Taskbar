@@ -32,8 +32,14 @@ pub fn ring_shadow(c: &mut Canvas, r: Rect, radius: f32, strength: f32) {
     }
 }
 
+/// Corner of a floating panel: more than twice as round in the Soft finish.
+pub fn corner(c: &Canvas, radius: f32) -> f32 {
+    if c.soft() { radius * 2.2 } else { radius }
+}
+
 /// A floating panel in the ledge's material: shadow, surface, hairline.
 pub fn panel(c: &mut Canvas, r: Rect, radius: f32, cx: &Cx) {
+    let radius = corner(c, radius);
     ring_shadow(c, r, radius, if cx.theme.light { 0.5 } else { 1. });
     let p = Path::rrect(r, radius);
     toplark_ui::paint_surface(c, &p, cx);
@@ -57,6 +63,7 @@ struct PanelKey {
     theme: Theme,
     backdrop: u64,
     origin: Point,
+    soft: bool,
 }
 impl PanelCache {
     /// Paints a panel at `r` onto a canvas on which nothing has been drawn yet.
@@ -68,6 +75,7 @@ impl PanelCache {
             theme: cx.theme.clone(),
             backdrop: cx.backdrop.map_or(0, |b| b.image.id()),
             origin: cx.backdrop_origin,
+            soft: c.soft(),
         };
         if self.key.as_ref() != Some(&key) || self.px.len() != c.pixels().len() {
             panel(c, r, radius, cx);

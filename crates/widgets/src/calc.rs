@@ -246,15 +246,20 @@ impl Tile {
                 let op = "÷×−+=".contains(*key);
                 let quiet = "C()%^<".contains(*key);
                 // Printed keys: hairline boxes, with the sums in the accent and = filled in.
-                let rad = (kh * 0.2).min(5.);
+                let soft = c.soft();
+                let rad = if soft { (kh * 0.32).min(12.) } else { (kh * 0.2).min(5.) };
                 let fg = match (key, op) {
                     ('=', _) => {
                         c.fill_rrect(q, rad, k.accent.fade(lerp(0.9, 1., hv)));
                         on(k.accent)
                     }
                     _ => {
-                        c.fill_rrect(q, rad, k.text.fade(0.13 * hv));
-                        c.stroke_rrect(q, rad, 1., k.text.fade(if quiet { 0.12 } else { 0.24 }));
+                        if soft {
+                            c.fill_rrect(q, rad, k.text.fade(lerp(if quiet { 0.05 } else { 0.11 }, 0.2, hv)));
+                        } else {
+                            c.fill_rrect(q, rad, k.text.fade(0.13 * hv));
+                            c.stroke_rrect(q, rad, 1., k.text.fade(if quiet { 0.12 } else { 0.24 }));
+                        }
                         if op { k.accent } else if quiet { k.dim } else { k.text }
                     }
                 };

@@ -12,6 +12,7 @@ fn tiles(state: &State, config: &Config, theme: &Theme, size: Size, cols: usize,
     let n = WidgetKind::ALL.len();
     let (cw, ch) = (size.w + 16., size.h + 30.);
     let mut c = Canvas::new(cw * cols as f32 + 16., ch * n.div_ceil(cols) as f32 + 16., scale);
+    c.set_soft(true);
     c.fill_rect(c.bounds(), theme.surface);
     let cx = cx(state, config, theme);
     for (i, k) in WidgetKind::ALL.iter().enumerate() {
@@ -40,6 +41,7 @@ fn desktop(state: &State, config: &Config, theme: &Theme, scale: f32, list: Vec<
     let bg = Size::new(1440_f32.max(right + 290.), 900_f32.max(low + if right > 1200. { 170. } else { 330. }));
     let wall = demo::wallpaper(bg.w, bg.h, 1.);
     let mut out = Canvas::new(bg.w, bg.h, scale);
+    out.set_soft(true);
     out.image_rect(&wall, out.bounds(), 1.);
     let bd = Backdrop { image: blur_image(&wall, 4), size: bg };
     for (mut cfg, x, y) in list {
@@ -52,6 +54,7 @@ fn desktop(state: &State, config: &Config, theme: &Theme, scale: f32, list: Vec<
         }
         let s = w.window(&cx);
         let mut c = Canvas::new(s.w, s.h, scale);
+        c.set_soft(true);
         w.draw(&mut c, &cx);
         out.image_rect(&c.to_image(), rect(x, y, c.px_width() as f32 / scale, c.px_height() as f32 / scale), 1.);
     }

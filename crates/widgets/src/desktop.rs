@@ -178,7 +178,7 @@ impl Scene for DesktopWidget {
             });
         };
         let q = rect(MARGIN, MARGIN, card.w * k, card.h * k);
-        self.tile.radius = looks::radius(&self.tile.cfg);
+        self.tile.radius = looks::radius(&self.tile.cfg, c.soft());
         if self.tile.bare() {
             if self.tile.cfg.look == Look::Outline {
                 looks::frame(c, q, k, &self.tile.cfg, cx);
@@ -186,6 +186,7 @@ impl Scene for DesktopWidget {
             // Words on a picture need a soft dark halo to stay readable anywhere.
             let size = c.size();
             let mut layer = Canvas::new(size.w, size.h, c.scale());
+            layer.set_soft(c.soft());
             content(&mut self.tile, &mut layer);
             let shade = halo(&layer, self.tile.ink(cx).text.luma() < 0.4, 3.5 * k.sqrt());
             let full = rect(0., 0., layer.px_width() as f32 / c.scale(), layer.px_height() as f32 / c.scale());

@@ -57,8 +57,9 @@ pub fn has_card(w: &WidgetConfig) -> bool {
 pub fn has_corners(w: &WidgetConfig) -> bool {
     w.look == Look::Outline || has_card(w) && w.look != Look::Stamp
 }
-pub(crate) fn radius(w: &WidgetConfig) -> f32 {
+pub(crate) fn radius(w: &WidgetConfig, soft: bool) -> f32 {
     match w.corners {
+        Corners::Own if soft && !matches!(w.look, Look::Paper | Look::Blueprint | Look::Stamp) => 22.,
         Corners::Own => match w.look {
             Look::Paper | Look::Blueprint => 3.,
             Look::Glass => 18.,
@@ -76,12 +77,31 @@ const BLUEPRINT: Color = Color { r: 0.07, g: 0.22, b: 0.38, a: 1. };
 /// Colours for the widget; `None` keeps the desktop's own theme.
 pub(crate) fn theme(w: &WidgetConfig, cx: &Cx) -> Option<Theme> {
     let own = w.color.as_deref().and_then(Color::parse);
+    let soft = cx.config.finish == Finish::Soft;
+    // The dark looks follow the desktop's own black where it has one.
+    let dark = || Theme::builtin(if cx.theme.id == "coal" { "coal" } else { "ink" });
     Some(match w.look {
+        Look::Auto | Look::Card if soft && own.is_none() && w.kind == WidgetKind::Weather => {
+            let x = cx.state.weather.as_ref()?;
+            let white = |a: f32| Color::white(a);
+            Theme {
+                id: "sky".into(),
+                surface: air(x.sky, x.is_day).0,
+                card: white(0.14),
+                card_hover: white(0.24),
+                border: white(0.2),
+                text: Color::WHITE,
+                text_dim: white(0.82),
+                text_faint: white(0.62),
+                accent: Color::WHITE,
+                ..Theme::builtin("coal")
+            }
+        }
         Look::Auto | Look::Card => return None,
         // Read on any wallpaper: chalk, with a halo behind it.
-        Look::Bare | Look::Outline => Theme { decor: Decor::None, ..Theme::builtin("ink") },
+        Look::Bare | Look::Outline => Theme { decor: Decor::None, ..dark() },
         Look::Paper | Look::Stamp => Theme::builtin("paper"),
-        Look::Night => Theme::builtin("ink"),
+        Look::Night => dark(),
         Look::Glass => Theme::builtin("prism"),
         Look::Blueprint => {
             let chalk = Color::hex(0xe8f2ff);
@@ -110,6 +130,22 @@ pub(crate) fn theme(w: &WidgetConfig, cx: &Cx) -> Option<Theme> {
             }
         }
     })
+}
+
+/// The air behind the weather in the Soft finish, top and bottom.
+fn air(s: Sky, day: bool) -> (Color, Color) {
+    let (a, b) = match (s, day) {
+        (Sky::Clear, true) => (0x2b7fb8, 0x5aa9a6),
+        (Sky::Clear, false) => (0x1b2147, 0x44386e),
+        (Sky::PartlyCloudy, true) => (0x2d6c96, 0xa66a50),
+        (Sky::PartlyCloudy, false) => (0x222a48, 0x4b4a68),
+        (Sky::Cloudy | Sky::Fog, true) => (0x4d6272, 0x75808a),
+        (Sky::Cloudy | Sky::Fog, false) => (0x2a333e, 0x454e5b),
+        (Sky::Drizzle | Sky::Rain, _) => (0x26475c, 0x3f7078),
+        (Sky::Snow, _) => (0x4f7296, 0x8397ae),
+        (Sky::Storm, _) => (0x2a2744, 0x5d4a72),
+    };
+    (Color::hex(a), Color::hex(b))
 }
 
 /// A sheet with bites along every side, like a stamp torn from its block.
@@ -142,7 +178,7 @@ fn perforated(r: Rect, bite: f32) -> Path {
 /// Paints the card at `q`, magnified `k` times. `cx` already has the widget's own theme.
 pub(crate) fn frame(c: &mut Canvas, q: Rect, k: f32, w: &WidgetConfig, cx: &Cx) {
     let t = cx.theme;
-    let rad = (radius(w) * k).min(q.w.min(q.h) / 2.);
+    let rad = (radius(w, c.soft()) * k).min(q.w.min(q.h) / 2.);
     let own = w.color.as_deref().and_then(Color::parse);
     let shape = if w.look == Look::Stamp { perforated(q, 3.4 * k) } else { Path::rrect(q, rad) };
     if w.look == Look::Outline {
@@ -181,6 +217,10 @@ pub(crate) fn frame(c: &mut Canvas, q: Rect, k: f32, w: &WidgetConfig, cx: &Cx) 
             c.fill_path(&shape, t.surface);
             c.stroke_rrect(q.inset(7.5 * k), 1., k, own.unwrap_or(t.accent).fade(0.7));
         }
+        Look::Auto | Look::Card if c.soft() && own.is_none() && w.kind == WidgetKind::Weather && cx.state.weather.is_some() => {
+            let (a, b) = cx.state.weather.as_ref().map_or((t.surface, t.surface), |x| air(x.sky, x.is_day));
+            c.fill_path(&shape, Paint::Linear { from: pt(q.x, q.y), to: pt(q.x + q.w * 0.35, q.bottom()), stops: vec![(0., a), (1., b)] });
+        }
         _ => {
             toplark_ui::paint_surface(c, &shape, cx);
             if t.glass.is_none() && !t.light {
@@ -189,7 +229,7 @@ pub(crate) fn frame(c: &mut Canvas, q: Rect, k: f32, w: &WidgetConfig, cx: &Cx) 
             if let Some(own) = own {
                 c.fill_path(&shape, own.alpha(0.09));
             }
-            if w.look != Look::Glass {
+            if w.look != Look::Glass && !c.soft() {
                 // A second hairline inside the edge, like the border of an almanac page.
                 c.stroke_rrect(q.inset(4. * k), (rad - 3.).max(2.), 0.8, t.text.fade(0.09));
             }

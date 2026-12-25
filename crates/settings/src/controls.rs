@@ -172,13 +172,20 @@ impl Settings {
                 self.ring_around(c, id, 0, s.inset_xy(-4., 4.), 8., accent);
             }
             Control::Choice { at, options, .. } if segmented(options) => {
-                c.fill_rect(rect(q.x, q.bottom() - 3., q.w, 1.), t.text.fade(0.2));
+                let soft = c.soft();
+                if soft {
+                    c.fill_rrect(q, q.h / 2., t.text.fade(0.09));
+                } else {
+                    c.fill_rect(rect(q.x, q.bottom() - 3., q.w, 1.), t.text.fade(0.2));
+                }
                 let mut x = q.x + 2.;
                 for (i, o) in options.iter().enumerate() {
                     let s = rect(x, q.y + 2., segment(o), q.h - 4.);
                     x += s.w;
                     let on = *at == Some(i);
-                    if on {
+                    if on && soft {
+                        c.fill_rrect(s, s.h / 2., t.text.fade(0.18));
+                    } else if on {
                         c.fill_rrect(rect(s.x, s.y, s.w, s.h - 2.), Radii(4., 4., 0., 0.), t.text.fade(0.09));
                         c.fill_rect(rect(s.x, s.bottom() - 2.5, s.w, 2.5), accent);
                     }

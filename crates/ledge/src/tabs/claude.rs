@@ -94,7 +94,7 @@ fn session(ui: &mut Ui, i: u64, s: &ClaudeSession, r: Rect) {
     marked(ui, r, g, col);
     if a.status == AgentStatus::Working && ui.cx.config.motion > 0. {
         let k = (ui.time * 0.8).fract();
-        ui.c.fill_rect(rect(r.x, r.y + k * (r.h - 12.), 3.5, 12.), t.text.fade(0.7));
+        crate::tabs::pulse(ui, r, k);
         ui.moving.set(true);
     }
     let x = r.x + 15.;

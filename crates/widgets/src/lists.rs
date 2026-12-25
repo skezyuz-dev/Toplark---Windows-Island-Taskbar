@@ -47,7 +47,7 @@ impl Tile {
             let boxed = |line: Rect| rect(line.x, line.center().y - 6., 12., 12.);
             if adding {
                 let line = rect(list.x, y, list.w, row);
-                c.stroke_rrect(boxed(line), 2., 1.4, k.accent);
+                tick(c, boxed(line), false, 1., k);
                 let f = rect(line.x + 21., line.y, line.w - 21., line.h);
                 self.field.draw(c, f, &text, cx.theme, k.accent, self.phase % 1. < 0.55);
                 self.field_rect = f;
@@ -61,12 +61,14 @@ impl Tile {
                     continue;
                 }
                 let hv = hover.value(&Hit::TodoToggle(t.id)).max(hover.value(&Hit::TodoDelete(t.id)));
-                if !compact {
+                if !compact && !c.soft() {
                     c.fill_rect(rect(line.x, line.bottom() - 0.5, line.w, 1.), k.text.fade(0.1));
                 }
                 let q = boxed(line);
                 // Finished tasks get a pen stroke through the box, not a tick.
-                if t.done {
+                if c.soft() {
+                    tick(c, q, t.done, hv, k);
+                } else if t.done {
                     c.stroke_rrect(q, 2., 1.2, k.faint);
                     c.line(pt(q.x + 2.5, q.bottom() - 2.5), pt(q.right() + 2.5, q.y - 2.5), 2., k.accent);
                 } else {
@@ -96,8 +98,10 @@ impl Tile {
             b = heading(c, b, "Note", "", k);
         }
         // The margin line of a notebook page.
-        c.fill_rect(rect(b.x + 1., b.y - 2., 1., b.h + 2.), k.accent.fade(0.55));
-        b = rect(b.x + 12., b.y, b.w - 12., b.h);
+        if !c.soft() {
+            c.fill_rect(rect(b.x + 1., b.y - 2., 1., b.h + 2.), k.accent.fade(0.55));
+            b = rect(b.x + 12., b.y, b.w - 12., b.h);
+        }
         // While it is being typed in, this copy is the newest one.
         if !self.area.focused {
             self.area.set(&cx.state.note);
@@ -112,6 +116,21 @@ impl Tile {
             WidgetKind::Currency => crate::money::amount_style(Color::WHITE),
             _ => ui(14., Color::WHITE),
         }
+    }
+}
+
+/// Mark in front of a task: a square, or a circle that fills up in the Soft finish.
+fn tick(c: &mut Canvas, q: Rect, done: bool, hover: f32, k: &Ink) {
+    if !c.soft() {
+        return c.stroke_rrect(q, 2., 1.4, k.accent);
+    }
+    let (o, r) = (q.center(), 7.5);
+    if done {
+        c.fill_circle(o, r, k.accent);
+        c.icon(Icon::Check, q.centered(10., 10.), 3., on(k.accent));
+    } else {
+        c.fill_circle(o, r, k.accent.fade(0.3 * hover));
+        c.stroke_circle(o, r - 0.75, 1.5, k.dim.mix(k.accent, hover));
     }
 }
 

@@ -35,12 +35,13 @@ fn paint_spectrum(c: &mut Canvas, shape: &Path, surface: Color) {
     c.scoped(|c| {
         c.clip_path(shape);
         let low = rect(b.x, b.bottom() - 26_f32.min(b.h * 0.6), b.w, 26_f32.min(b.h * 0.6));
-        let n = film.len();
-        for (i, h) in film.iter().enumerate() {
-            let p = pt(b.x + b.w * (i as f32 + 0.5) / n as f32, b.bottom() + 6.);
-            let rad = (b.w / n as f32 * 1.1).max(20.);
-            let k = Paint::Radial { center: p, radius: rad, stops: vec![(0., Color::hex(*h).alpha(0.3)), (1., Color::hex(*h).alpha(0.))] };
-            c.fill_rect(low, k);
+        // Thin slices that grow stronger towards the foot, so the film has no upper edge.
+        let n = low.h.ceil().max(1.) as usize;
+        let h = low.h / n as f32;
+        for i in 0..n {
+            let a = 0.3 * ((i + 1) as f32 / n as f32).powi(2);
+            let stops = film.iter().enumerate().map(|(i, k)| (i as f32 / (film.len() - 1) as f32, Color::hex(*k).alpha(a))).collect();
+            c.fill_rect(rect(low.x, low.y + i as f32 * h, low.w, h), Paint::Linear { from: pt(b.x, 0.), to: pt(b.right(), 0.), stops });
         }
     });
     let stops = film.iter().enumerate().map(|(i, h)| (i as f32 / (film.len() - 1) as f32, Color::hex(*h).alpha(0.55))).collect();

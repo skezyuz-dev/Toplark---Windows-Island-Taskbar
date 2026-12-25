@@ -214,6 +214,7 @@ fn search() -> SearchResults {
 /// A drawn stand-in for a window's picture.
 fn page() -> Image {
     let mut c = Canvas::new(640., 400., 1.);
+    c.set_soft(true);
     c.fill_rect(c.bounds(), Color::hex(0xf6f4ef));
     c.fill_rect(rect(0., 0., 640., 44.), Color::hex(0x24324a));
     c.fill_rrect(rect(180., 10., 280., 24.), 12., Color::white(0.18));

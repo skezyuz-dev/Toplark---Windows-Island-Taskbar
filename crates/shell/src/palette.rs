@@ -427,8 +427,10 @@ impl Scene for Palette {
         let accent = t.accent;
         c.icon(Icon::Search, rect(r.x + 21., r.y + (HEAD - 19.) / 2., 19., 19.), 2., t.text_dim);
         self.field.draw(c, rect(r.x + 54., r.y, r.w - 74., HEAD), &TextStyle::new(22., t.text).display(), t, accent, self.blink < 0.53);
-        c.fill_rect(rect(r.x + 21., r.y + HEAD - 6., r.w - 42., 1.), t.text.fade(0.22));
-        c.fill_rect(rect(r.x + 21., r.y + HEAD - 6.5, 28., 2.), accent);
+        c.fill_rect(rect(r.x + 21., r.y + HEAD - 6., r.w - 42., 1.), t.text.fade(if c.soft() { 0.1 } else { 0.22 }));
+        if !c.soft() {
+            c.fill_rect(rect(r.x + 21., r.y + HEAD - 6.5, 28., 2.), accent);
+        }
 
         let v = self.view(cx);
         c.scoped(|c| {
@@ -440,7 +442,9 @@ impl Scene for Palette {
             let y0 = v.y - self.scroll.y();
             let sel = rect(v.x, y0 + self.glow.value, v.w, ROW);
             c.fill_rrect(sel.inset_xy(0., 2.), 4., t.card_hover.fade(0.8));
-            c.fill_rect(rect(sel.x, sel.y + 8., 3., sel.h - 16.), accent);
+            if !c.soft() {
+                c.fill_rect(rect(sel.x, sel.y + 8., 3., sel.h - 16.), accent);
+            }
             let mut y = y0;
             for (i, row) in self.rows.iter().enumerate() {
                 let q = rect(v.x, y, v.w, row.h());

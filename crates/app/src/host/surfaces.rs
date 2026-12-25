@@ -298,6 +298,7 @@ impl Surface {
         self.canvas.reset(size.w.min(m.rect.w as f32 / m.scale * 2.), size.h.min(m.rect.h as f32 / m.scale * 2.), m.scale);
         let pos = self.place(env, self.canvas.px_width() as i32, self.canvas.px_height() as i32);
         // Placed first: glass needs to know where on the desktop it is drawn.
+        self.canvas.set_soft(env.config.finish == Finish::Soft);
         self.scene.get_mut().draw(&mut self.canvas, &env.cx(self.id, &self.kind, self.monitor, pos));
         if self.fade > 0. {
             crate::place::quieten(self.canvas.pixels_mut(), self.fade);

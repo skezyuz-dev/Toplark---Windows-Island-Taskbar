@@ -55,7 +55,7 @@ pub struct CustomTheme {
 
 impl Theme {
     pub const BUILTIN: &'static [&'static str] = &[
-        "ink", "slate", "paper", "prism", "mist", "cobalt", "spectrum", "eclipse", "ember", "dusk", "dune", "moss",
+        "coal", "ink", "slate", "paper", "prism", "mist", "cobalt", "spectrum", "eclipse", "ember", "dusk", "dune", "moss",
         "lagoon", "harbor", "alpine",
     ];
 
@@ -88,6 +88,19 @@ impl Theme {
         let d = Theme::dark;
         let with = |t: Theme, decor| Theme { decor, ..t };
         match id {
+            // Neutral near-black: white lettering and plain grey cards.
+            "coal" => {
+                let white = |a: f32| Color::white(a);
+                Theme {
+                    card: white(0.075),
+                    card_hover: white(0.15),
+                    border: white(0.1),
+                    text: Color::hex(0xf6f7f9),
+                    text_dim: white(0.64),
+                    text_faint: white(0.4),
+                    ..d("coal", "Coal", 0x08090b, 0x6db8f5)
+                }
+            }
             "slate" => d("slate", "Slate", 0x1f2326, 0xe8b07a),
             "prism" => Theme {
                 glass: Some(Glass::CLEAR),

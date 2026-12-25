@@ -205,7 +205,7 @@ fn recording_a_shortcut() {
 #[test]
 fn themes_can_be_chosen_made_and_deleted() {
     let mut w = World::new("appearance");
-    w.click("themes", 11);
+    w.click("themes", 12);
     assert_eq!(w.config.theme, "moss");
     w.click("new_theme", 0);
     assert_eq!((w.config.theme.as_str(), w.config.custom_themes[0].base.as_str()), ("custom-1", "moss"));

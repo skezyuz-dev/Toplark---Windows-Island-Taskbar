@@ -280,7 +280,7 @@ fn music_controls() {
     let v = r.click("volume", 0);
     assert!(v.iter().all(|a| matches!(a, Action::SetVolume(v) if (v - 0.5).abs() < 0.05)) && !v.is_empty(), "{v:?}");
     r.click("palette", 0);
-    assert!(matches!(&r.click("look", 2)[..], [Action::SetConfig(c)] if c.theme == "paper"));
+    assert!(matches!(&r.click("look", 3)[..], [Action::SetConfig(c)] if c.theme == "paper"));
 }
 #[test]
 fn closed_pill_shortcuts() {

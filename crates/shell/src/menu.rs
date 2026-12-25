@@ -174,7 +174,7 @@ impl Scene for Menu {
         let y0 = r.y - self.scroll.y();
         c.scoped(|c| {
             if total > r.h + 0.5 {
-                c.clip_rrect(r.inset(1.), RADIUS - 1.);
+                c.clip_rrect(r.inset(1.), corner(c, RADIUS) - 1.);
             }
             for (n, (it, top)) in self.items.iter().zip(&tops).enumerate() {
                 let row = rect(r.x + PAD, y0 + top, r.w - 2. * PAD, ROW);
@@ -188,7 +188,9 @@ impl Scene for Menu {
                 if g > 0.01 {
                     let bg = if it.danger { t.bad.alpha(0.16) } else { t.card_hover };
                     c.fill_rrect(row, 3., bg.fade(g));
-                    c.fill_rect(rect(row.x, row.y + 6., 2.5 * g, row.h - 12.), if it.danger { t.bad } else { t.accent });
+                    if !c.soft() {
+                        c.fill_rect(rect(row.x, row.y + 6., 2.5 * g, row.h - 12.), if it.danger { t.bad } else { t.accent });
+                    }
                 }
                 let fg = match (&it.action, it.danger) {
                     (None, _) => t.text_faint.fade(0.8),

@@ -81,7 +81,7 @@ impl TabView for Agents {
                     // A lighter stretch runs down the stripe while it works.
                     ui.moving.set(true);
                     let k = (ui.time * 0.8).fract();
-                    ui.c.fill_rect(rect(r.x, r.y + k * (r.h - 12.), 3.5, 12.), t.text.fade(0.7));
+                    crate::tabs::pulse(ui, r, k);
                 }
                 let secs = (now - a.since).num_seconds().max(0);
                 let age = if secs < 60 { format!("{secs}s") } else { toplark_ui::fmt::ago(secs) };

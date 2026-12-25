@@ -8,6 +8,8 @@ pub struct Config {
     pub first_run: bool,
     pub launch_at_login: bool,
     pub theme: String,
+    /// How controls and cards are shaped, on every theme.
+    pub finish: Finish,
     /// Theme for the taskbar/Start/widgets; `None` follows `theme`.
     pub shell_theme: Option<String>,
     pub custom_themes: Vec<CustomTheme>,
@@ -51,7 +53,8 @@ impl Default for Config {
         Config {
             first_run: true,
             launch_at_login: false,
-            theme: "ink".into(),
+            theme: "coal".into(),
+            finish: Finish::Soft,
             shell_theme: None,
             custom_themes: vec![],
             accent_from_art: true,
@@ -102,6 +105,8 @@ macro_rules! choice {
     };
 }
 
+choice!(/// Soft: filled cards, round ends, smooth graphs. Crisp: hairlines, small corners, columns.
+    Finish { Soft, Crisp });
 choice!(/// Hangs from the screen edge, or floats just off it.
     Shape { Edge, Floating });
 choice!(LedgeSide { Top, Left, Right });
@@ -466,5 +471,8 @@ mod tests {
         assert_eq!(Config::from_json(&c.to_json()).unwrap(), c);
         let c = Config::from_json(r#"{"theme":"ember","ledge":{"size":1.2}}"#).unwrap();
         assert_eq!((c.theme.as_str(), c.ledge.size, c.ledge.enabled), ("ember", 1.2, true));
+        // Settings from before there were finishes keep their theme and get the soft one.
+        assert_eq!(c.finish, Finish::Soft);
+        assert_eq!(Config::from_json(r#"{"finish":"crisp"}"#).unwrap().finish, Finish::Crisp);
     }
 }

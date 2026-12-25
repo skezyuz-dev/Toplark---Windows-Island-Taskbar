@@ -199,7 +199,7 @@ impl Tile {
             return Ink { text: c, dim: c.fade(0.86), faint: c.fade(0.55), accent };
         }
         // Paint, prints and drawings bring their own accent.
-        if matches!(self.cfg.look, Look::Solid | Look::Gradient | Look::Blueprint) {
+        if matches!(self.cfg.look, Look::Solid | Look::Gradient | Look::Blueprint) || t.id == "sky" {
             return Ink { text: t.text, dim: t.text_dim, faint: t.text_faint, accent: t.accent };
         }
         let mut k = Ink { text: t.text, dim: t.text_dim, faint: t.text_faint, accent: own.unwrap_or_else(|| toplark_ui::accent(cx)) };

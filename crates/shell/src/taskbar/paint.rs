@@ -14,8 +14,9 @@ fn badge(c: &mut Canvas, o: Point, n: u32, t: &Theme) {
     let st = TextStyle::new(9.5, t.surface.alpha(1.)).bold();
     let w = (measure(&s, &st) + 6.).max(12.);
     let r = rect(o.x - w / 2., o.y - 6.5, w, 13.);
-    c.fill_rrect(r.inset(-1.5), 4., t.surface.alpha(0.9));
-    c.fill_rrect(r, 2.5, t.accent);
+    let k = if c.soft() { 4. } else { 0. };
+    c.fill_rrect(r.inset(-1.5), 4. + k, t.surface.alpha(0.9));
+    c.fill_rrect(r, 2.5 + k, t.accent);
     c.text_mid(&s, r, &st.center());
 }
 fn volume_icon(a: &Audio) -> Icon {
@@ -121,13 +122,18 @@ impl Taskbar {
         let plate = |c: &mut Canvas, dw: f32| {
             let q = g.rect(u - s.full / 2. + dw, g.gap() + 5., s.full - 2. * dw, g.h - 10.);
             c.fill_rrect(q, 5., t.card_hover.fade(glow * 0.7));
-            c.stroke_rrect(q.inset(0.5), 4.5, 1., t.text.fade(0.22 * glow));
+            if !c.soft() {
+                c.stroke_rrect(q.inset(0.5), 4.5, 1., t.text.fade(0.22 * glow));
+            }
         };
         match &s.item {
             Item::Start | Item::App(_) | Item::More => self.paint_icon(c, s, u, glow, cx),
             Item::Sep => {
                 // A double rule, the second one short.
                 c.fill_rect(g.rect(u - 1.5, g.gap() + g.h * 0.2, 1., g.h * 0.6), t.text.fade(0.26));
+                if c.soft() {
+                    return c.restore();
+                }
                 c.fill_rect(g.rect(u + 1.5, g.gap() + g.h * 0.34, 1., g.h * 0.32), t.text.fade(0.18));
             }
             Item::Music => {
@@ -140,7 +146,7 @@ impl Taskbar {
                     (rect(cell.x + 6., cell.y + (cell.h - e) / 2., e, e), rect(cell.x + e + 9., cell.y, 18., cell.h))
                 };
                 widgets::draw_cover(c, m, cover, 3., t);
-                if m.playing {
+                if m.playing && !c.soft() {
                     c.stroke_rrect(cover.inset(-1.5), 4., 1., toplark_ui::accent(cx));
                 }
                 c.icon_solid(if m.playing { Icon::Pause } else { Icon::Play }, play.centered(13., 13.), t.text);
@@ -225,7 +231,7 @@ impl Taskbar {
         let attention = group.is_some_and(|x| x.attention);
         let bg = if attention { t.warn.alpha(0.24) } else { t.card_hover.fade(0.75 * glow.max(if active { 0.6 } else { 0. })) };
         c.fill_rrect(plate, 5., bg);
-        if active || glow > 0.02 {
+        if (active || glow > 0.02) && !c.soft() {
             c.stroke_rrect(plate.inset(0.5), 4.5, 1., t.text.fade(0.2 * glow.max(if active { 1. } else { 0. })));
         }
         let icon = g.centered(u, base + e / 2., e, e);
@@ -260,6 +266,19 @@ impl Taskbar {
             c.fill_rect(g.rect(u - w / 2., v, w * p, 2.), t.good);
         } else if wins > 0 {
             let col = if x.attention { t.warn } else if active { toplark_ui::accent(cx) } else { t.text.fade(0.5) };
+            if c.soft() {
+                // A dot for each window, or a short bar under the app in use.
+                if active {
+                    return self.unread(c, x, icon, t, |c| c.fill_rrect(g.rect(u - 7., v - 1., 14., 3.), 1.5, col));
+                }
+                let n = wins.min(3);
+                return self.unread(c, x, icon, t, |c| {
+                    for i in 0..n {
+                        let q = g.rect(u + (i as f32 - (n - 1) as f32 / 2.) * 5. - 1.5, v - 1., 3., 3.);
+                        c.fill_circle(q.center(), 1.5, col);
+                    }
+                });
+            }
             // A tally: one stroke for each window, crossed by a line under the app in use.
             let n = wins.min(5);
             for i in 0..n {
@@ -270,6 +289,10 @@ impl Taskbar {
                 c.fill_rect(g.rect(u - w / 2., v - 1., w, 2.), col);
             }
         }
+        self.unread(c, x, icon, t, |_| {});
+    }
+    fn unread(&self, c: &mut Canvas, x: &TaskGroup, icon: Rect, t: &Theme, marks: impl FnOnce(&mut Canvas)) {
+        marks(c);
         if x.badge > 0 {
             badge(c, pt(icon.right() - 1., icon.y + 2.), x.badge, t);
         }

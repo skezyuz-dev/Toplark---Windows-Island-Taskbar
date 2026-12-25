@@ -168,6 +168,9 @@ pub fn heading_to(ui: &mut Ui, text: &str, sub: &str, right: f32) -> f32 {
 }
 /// Hairline that starts with a short stroke of the accent.
 pub fn rule(ui: &mut Ui, x: f32, y: f32, w: f32) {
+    if ui.c.soft() {
+        return;
+    }
     ui.c.fill_rect(rect(x, y, w, 1.), ui.t.text.fade(0.16));
     ui.c.fill_rect(rect(x, y - 0.5, 18_f32.min(w), 2.), ui.accent);
 }
@@ -178,7 +181,18 @@ pub fn plate(ui: &mut Ui, r: Rect, hover: f32) {
 /// Card whose left edge carries a colour, for things with a state.
 pub fn marked(ui: &mut Ui, r: Rect, hover: f32, col: Color) {
     plate(ui, r, hover);
+    if ui.c.soft() {
+        return ui.c.fill_rrect(rect(r.x + 5., r.y + 9., 3., (r.h - 18.).max(8.)), 1.5, col);
+    }
     ui.c.fill_rrect(rect(r.x, r.y, 3.5, r.h), Radii(RAD, 0., 0., RAD), col);
+}
+/// A lighter stretch at `k` (0..=1) of the stripe of a [`marked`] card.
+pub fn pulse(ui: &mut Ui, r: Rect, k: f32) {
+    let col = ui.t.text.fade(0.7);
+    if ui.c.soft() {
+        return ui.c.fill_rrect(rect(r.x + 5., r.y + 9. + k * (r.h - 30.).max(0.), 3., 12.), 1.5, col);
+    }
+    ui.c.fill_rect(rect(r.x, r.y + k * (r.h - 12.), 3.5, 12.), col);
 }
 /// Ink for something drawn on the accent.
 pub fn on(accent: Color) -> Color {

@@ -120,6 +120,7 @@ fn render(card: &mut Card, size: Size, scale: f32, cx: &Cx) {
     card.made = Some(key);
     let t = cx.theme;
     let mut c = Canvas::new(size.w, size.h, scale);
+    c.set_soft(cx.config.finish == Finish::Soft);
     let r = c.bounds();
     let radius = CORNER;
     match &w.thumb {
@@ -289,11 +290,14 @@ impl Scene for AltTab {
         let y = m.h * 0.87;
         let x = (m.w - total) / 2.;
         let bar = rect(x - 18., y - 24., total + 36., 48.);
-        let shape = Path::rrect(bar, 7.);
-        ring_shadow(c, bar, 7., 0.7);
+        let round = if c.soft() { bar.h / 2. } else { 7. };
+        let shape = Path::rrect(bar, round);
+        ring_shadow(c, bar, round, 0.7);
         c.fill_path(&shape, t.surface.alpha(if t.light { 0.96 } else { 0.9 }));
-        c.stroke_rrect(bar, 7., 1., t.border);
-        c.fill_rect(rect(bar.x + 18., bar.bottom() - 2.5, 26., 2.5), t.accent);
+        c.stroke_rrect(bar, round, 1., t.border);
+        if !c.soft() {
+            c.fill_rect(rect(bar.x + 18., bar.bottom() - 2.5, 26., 2.5), t.accent);
+        }
         app_icon(c, w.icon.as_ref(), title, rect(x, y - 13., 26., 26.));
         c.text_mid(title, rect(x + 38., bar.y, tw + 1., bar.h), &st);
         c.text_mid(&count, rect(x + 38. + tw + 14., bar.y, cw + 2., bar.h), &cs);

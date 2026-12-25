@@ -141,19 +141,23 @@ impl Tile {
             let d = first + Duration::days(i - lead);
             let cell = rect(grid.x + (i % 7) as f32 * cw, top + 18. + (i / 7) as f32 * ch, cw, ch);
             let out = d.month() != shown.month();
-            let col = if out { k.faint.fade(0.55) } else if d == today { k.accent } else if i % 7 > 4 { k.dim } else { k.text };
+            let col = if out { k.faint.fade(0.55) } else if d == today { if c.soft() { on(k.accent) } else { k.accent } } else if i % 7 > 4 { k.dim } else { k.text };
             // Past days are struck through, as on a wall calendar.
-            if d < today && !out {
+            if d < today && !out && !c.soft() {
                 let q = cell.centered(cw * 0.5, 1.);
                 c.line(pt(q.x, q.y + 3.5), pt(q.right(), q.y - 3.5), 1., k.text.fade(0.28));
             }
             if d == today {
-                c.stroke_rrect(cell.centered((cw - 3.).min(30.), (ch - 2.).min(26.)), 3., 1.6, k.accent);
+                if c.soft() {
+                    c.fill_circle(cell.center(), (cw.min(ch) / 2. - 0.5).min(14.), k.accent);
+                } else {
+                    c.stroke_rrect(cell.centered((cw - 3.).min(30.), (ch - 2.).min(26.)), 3., 1.6, k.accent);
+                }
             }
             let st = if d == today { display(14., col) } else { ui(12., col) };
             c.text_mid(&d.day().to_string(), cell, &st.center());
             if !out && cx.state.events.iter().any(|e| e.start.date_naive() <= d && e.end.date_naive() >= d && !(e.all_day && e.end.date_naive() == d && e.start.date_naive() != d)) {
-                c.fill_rect(rect(cell.center().x - 5., cell.center().y + 8., 10., 1.5), k.accent);
+                c.fill_rect(rect(cell.center().x - 5., cell.center().y + 8., 10., 1.5), if d == today && c.soft() { on(k.accent) } else { k.accent });
             }
         }
         let list = if side { rect(grid.right() + 18., b.y - 3., b.right() - grid.right() - 18., b.h + 3.) } else { rect(b.x + 4., top + 18. + weeks as f32 * ch + 8., b.w - 8., b.bottom() - top - 18. - weeks as f32 * ch - 8.) };

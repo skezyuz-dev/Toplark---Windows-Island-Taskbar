@@ -31,6 +31,8 @@ pub struct Geo {
     pub bulge: (f32, f32, f32),
     /// How far the bar has slid off the screen (auto-hide).
     pub slide: f32,
+    /// Rounder ends, for the Soft finish.
+    pub soft: bool,
 }
 impl Default for Geo {
     fn default() -> Self {
@@ -47,7 +49,7 @@ impl Geo {
     pub fn new(side: BarSide, shape: Shape, height: f32) -> Geo {
         let h = if height.is_finite() { height.clamp(36., 72.) } else { 44. };
         let icon = (h * 0.55).round();
-        Geo { side, floating: shape == Shape::Floating, h, icon, len: 0., depth: 0., a: 0., b: 0., bulge: (0., 0., 1.), slide: 0. }
+        Geo { side, floating: shape == Shape::Floating, h, icon, len: 0., depth: 0., a: 0., b: 0., bulge: (0., 0., 1.), slide: 0., soft: false }
     }
     pub fn vertical(&self) -> bool {
         self.side != BarSide::Bottom
@@ -56,11 +58,16 @@ impl Geo {
         if self.floating { GAP } else { 0. }
     }
     pub fn radius(&self) -> f32 {
-        if self.floating { 9. } else { 7. }
+        match (self.floating, self.soft) {
+            (true, true) => self.h * 0.42,
+            (false, true) => 16.,
+            (true, false) => 9.,
+            _ => 7.,
+        }
     }
     /// Empty space between the bar's ends and its first and last item.
     pub fn pad(&self) -> f32 {
-        if self.floating { 10. } else { 8. }
+        if self.floating { 10. } else if self.soft { 11. } else { 8. }
     }
     /// Depth the window needs for the bar, magnified icons, and either a tooltip or a popup.
     pub fn set_depth(&mut self, zoom: f32, popup: f32) {

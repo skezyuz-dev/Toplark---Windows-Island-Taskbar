@@ -34,7 +34,7 @@ impl Tile {
             let y = b.bottom() - 28.;
             btn(self, c, rect(b.x, y, 28., 28.), Icon::Minus, Hit::TimerLess);
             let play = rect(b.x + 36., y, b.w - 72., 28.);
-            c.fill_rrect(play, 6., k.accent.fade(lerp(0.88, 1., toggle)));
+            c.fill_rrect(play, if c.soft() { play.h / 2. } else { 6. }, k.accent.fade(lerp(0.88, 1., toggle)));
             c.icon_solid(icon, play.centered(13., 13.), on(k.accent));
             self.hits.add(play, Hit::TimerToggle);
             btn(self, c, rect(b.right() - 28., y, 28., 28.), Icon::Plus, Hit::TimerMore);
@@ -45,7 +45,7 @@ impl Tile {
         let foot = 6.;
         let mid = b.y + (b.h - foot - 8.) / 2.;
         let play = rect(b.right() - 34., mid - 17., 34., 34.);
-        c.fill_rrect(play, 6., k.accent.fade(lerp(0.88, 1., toggle)));
+        c.fill_rrect(play, if c.soft() { play.h / 2. } else { 6. }, k.accent.fade(lerp(0.88, 1., toggle)));
         c.icon_solid(icon, play.centered(14., 14.), on(k.accent));
         self.hits.add(play, Hit::TimerToggle);
         let more = rect(play.x - bs - 6., mid - bs / 2., bs, bs);

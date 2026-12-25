@@ -247,17 +247,21 @@ impl Settings {
 
 fn render_preview(theme: &Theme, w: f32, h: f32, scale: f32, cx: &Cx) -> Image {
     let mut c = Canvas::new(w, h, scale);
+    c.set_soft(cx.config.finish == Finish::Soft);
     let all = c.bounds();
     c.image_rect(&demo::wallpaper(w, h, scale), all, 1.);
     let bd = Backdrop { image: blur_image(&c.to_image(), 3), size: Size::new(w, h) };
     let cx = Cx { state: cx.state, config: cx.config, theme, backdrop: theme.glass.is_some().then_some(&bd), backdrop_origin: pt(0., 0.), monitor: Size::new(w, h) };
     // A page out of the theme: a heading, its rule, a line of words and a level.
     let b = rect(w * 0.12, h * 0.16, w * 0.62, h + 8.);
-    toplark_ui::paint_surface(&mut c, &Path::rrect(b, 6.), &cx);
+    let page = Path::rrect(b, if c.soft() { 12. } else { 6. });
+    toplark_ui::paint_surface(&mut c, &page, &cx);
     c.text("Aa", b.x + 11., b.y + 4., &TextStyle::new(25., theme.text).display());
     c.text("Aa", b.x + 50., b.y + 13., &TextStyle::new(14., theme.text_dim).label());
-    c.fill_rect(rect(b.x + 11., b.y + 39., b.w - 22., 1.), theme.text.fade(0.2));
-    c.fill_rect(rect(b.x + 11., b.y + 38.5, 16., 2.), theme.accent);
+    if !c.soft() {
+        c.fill_rect(rect(b.x + 11., b.y + 39., b.w - 22., 1.), theme.text.fade(0.2));
+        c.fill_rect(rect(b.x + 11., b.y + 38.5, 16., 2.), theme.accent);
+    }
     c.bar(rect(b.x + 11., b.y + 48., b.w - 22., 6.), 0.6, theme.text.fade(0.18), theme.accent);
     c.to_image()
 }

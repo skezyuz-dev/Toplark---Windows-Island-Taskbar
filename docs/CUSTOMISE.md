@@ -46,6 +46,9 @@ Settings > Appearance has the built-in themes and an editor for your own. A them
 the text, the accent and an optional decoration such as snow or embers. Widgets, ledge, taskbar, Start
 and Settings all follow it.
 
+The finish is a separate choice: **Soft** has filled cards, round ends and smooth graphs, **Crisp** has thin
+lines, small corners and graphs in columns. Any theme can wear either.
+
 ## Bar, ledge and the rest
 
 - The taskbar can be a full bar or a dock, at the bottom, left or right, with the parts you choose.

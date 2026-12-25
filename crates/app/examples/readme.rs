@@ -39,6 +39,7 @@ impl Desk {
     /// Lets the scene settle, then paints it where `at` puts a window of its size.
     fn put(&mut self, s: &mut dyn Scene, glass: bool, at: impl Fn(Size) -> Point) {
         let mut c = Canvas::new(1., 1., self.scale);
+        c.set_soft(self.config.finish == Finish::Soft);
         let mut pos = pt(0., 0.);
         for k in 0..150 {
             s.update(1. / 60., &self.cx(pos, glass));
@@ -137,7 +138,7 @@ fn main() {
     let save = |d: &Desk, n: &str| d.out.save_png(dir.join(format!("{n}.png"))).expect("write picture");
     std::thread::scope(|s| {
         s.spawn(|| {
-            let mut d = Desk::new("ink", SCREEN, 1.25);
+            let mut d = Desk::new("coal", SCREEN, 1.25);
             d.widgets();
             d.widget(WidgetKind::Calendar, 390., 300., |_| {});
             d.widget(WidgetKind::SystemStats, 700., 300., |_| {});
@@ -148,14 +149,14 @@ fn main() {
             save(&d, "desktop");
         });
         s.spawn(|| {
-            let mut d = Desk::new("ink", SCREEN, 1.25);
+            let mut d = Desk::new("coal", SCREEN, 1.25);
             d.widgets();
             d.bar();
             d.ledge(None);
             let above = d.config.taskbar.height + 12.;
             d.middle(&mut Start::new(), Some(above));
             save(&d, "start");
-            let mut d = Desk::new("ink", SCREEN, 1.25);
+            let mut d = Desk::new("coal", SCREEN, 1.25);
             d.widgets();
             d.bar();
             d.ledge(None);
@@ -164,13 +165,13 @@ fn main() {
         });
         s.spawn(|| {
             for (style, n) in [(AltTabStyle::Ring, "ring"), (AltTabStyle::Fan, "fan"), (AltTabStyle::Flip3d, "flip")] {
-                let mut d = Desk::new("ink", SCREEN, 1.);
+                let mut d = Desk::new("coal", SCREEN, 1.);
                 d.config.alt_tab.style = style;
                 let w = windows(&d.state);
                 d.put(&mut AltTab::new(w), false, |_| pt(0., 0.));
                 save(&d, &format!("alttab-{n}"));
             }
-            let mut d = Desk::new("ink", Size::new(1100., 780.), 1.5);
+            let mut d = Desk::new("coal", Size::new(1100., 780.), 1.5);
             let mut p = Settings::new();
             d.config.widgets = vec![starter(WidgetKind::DayClock), starter(WidgetKind::Weather)];
             p.go("appearance");
@@ -179,7 +180,7 @@ fn main() {
         });
         s.spawn(|| {
             use WidgetKind::*;
-            let mut d = Desk::new("ink", Size::new(1540., 790.), 1.3);
+            let mut d = Desk::new("coal", Size::new(1540., 790.), 1.3);
             let mut put = |k, x, y, look, layout, color: &str, style| {
                 d.widget(k, x, y, |w| (w.look, w.layout, w.style, w.color) = (look, layout, style, (!color.is_empty()).then(|| color.into())))
             };
@@ -199,7 +200,7 @@ fn main() {
             put(WorldClock, 1212., 560., Look::Paper, 0, "", Almanac);
             save(&d, "widgets");
         });
-        for id in ["ink", "paper", "prism", "moss", "eclipse", "spectrum"] {
+        for id in ["coal", "paper", "prism", "moss", "eclipse", "spectrum"] {
             s.spawn(move || {
                 let mut d = Desk::new(id, Size::new(1200., 675.), 1.);
                 d.widget(WidgetKind::DayClock, 40., 60., |_| {});
@@ -210,7 +211,7 @@ fn main() {
                 d.ledge(None);
                 save(&d, &format!("theme-{id}"));
                 let mut d = Desk::new(id, Size::new(1200., 110.), 2.);
-                d.config.taskbar.shape = if matches!(id, "ink" | "prism" | "eclipse") { Shape::Edge } else { Shape::Floating };
+                d.config.taskbar.shape = if matches!(id, "coal" | "prism" | "eclipse") { Shape::Edge } else { Shape::Floating };
                 d.config.taskbar.widgets.push(TaskbarWidget::Weather);
                 d.config.taskbar.widgets.push(TaskbarWidget::Battery);
                 d.bar();
@@ -219,12 +220,12 @@ fn main() {
         }
         s.spawn(|| {
             for t in [Tab::Music, Tab::Controls, Tab::Widgets, Tab::Clipboard, Tab::Shelf, Tab::Notifications, Tab::Stats, Tab::Claude, Tab::Deck] {
-                let mut d = Desk::new("ink", Size::new(640., 300.), 1.5);
+                let mut d = Desk::new("coal", Size::new(640., 300.), 1.5);
                 d.ledge(Some(t));
                 save(&d, &format!("ledge-{t:?}").to_lowercase());
             }
             // For the pictures of the phone's page.
-            let d = Desk::new("ink", Size::new(10., 10.), 1.);
+            let d = Desk::new("coal", Size::new(10., 10.), 1.);
             let png = |i: &Image, n: String| std::fs::write(dir.join(n), i.to_png().expect("png")).expect("write picture");
             if let Some(a) = d.state.media.as_ref().and_then(|m| m.art.as_ref()) {
                 png(a, "art.png".into());

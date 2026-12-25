@@ -104,11 +104,18 @@ pub(crate) fn heading(c: &mut Canvas, b: Rect, title: &str, note: &str, k: &Ink)
 }
 /// Hairline that starts with a short stroke of the accent.
 pub(crate) fn rule(c: &mut Canvas, x: f32, y: f32, w: f32, k: &Ink) {
+    // Space alone sets a heading apart in the Soft finish.
+    if c.soft() {
+        return;
+    }
     c.fill_rect(rect(x, y, w, 1.), k.text.fade(0.16));
     c.fill_rect(rect(x, y - 0.5, 16_f32.min(w), 2.), k.accent);
 }
 /// Row of `n` cells with `t` of them filled; the cell in progress is filled part way.
 pub(crate) fn cells(c: &mut Canvas, r: Rect, n: usize, t: f32, track: Color, fill: Color) {
+    if c.soft() {
+        return c.bar(rect(r.x, r.y + (r.h - r.h.min(5.)) / 2., r.w, r.h.min(5.)), t, track, fill);
+    }
     let n = n.max(1);
     let gap = if r.w / n as f32 > 5. { 2. } else { 1. };
     let w = ((r.w - gap * (n - 1) as f32) / n as f32).max(0.5);
@@ -140,8 +147,12 @@ pub(crate) fn empty(c: &mut Canvas, r: Rect, i: Icon, title: &str, hint: &str, k
 /// Small outlined key with an icon; the caller registers the hit.
 pub(crate) fn round_button(c: &mut Canvas, r: Rect, i: Icon, size: f32, k: &Ink, hover: f32) {
     let rad = r.w.min(r.h) * 0.2;
-    c.fill_rrect(r, rad, k.text.fade(0.14 * hover));
-    c.stroke_rrect(r, rad, 1., k.text.fade(lerp(0.26, 0.6, hover)));
+    if c.soft() {
+        c.fill_circle(r.center(), r.w.min(r.h) / 2., k.text.fade(lerp(0.12, 0.22, hover)));
+    } else {
+        c.fill_rrect(r, rad, k.text.fade(0.14 * hover));
+        c.stroke_rrect(r, rad, 1., k.text.fade(lerp(0.26, 0.6, hover)));
+    }
     c.icon(i, r.centered(size, size), 1.9, k.text.fade(lerp(0.85, 1., hover)));
 }
 

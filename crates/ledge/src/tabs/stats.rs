@@ -48,7 +48,9 @@ impl TabView for Stats {
         // Label, value and temperature on top of a card.
         let head = |ui: &mut Ui, r: Rect, k: Color, name: &str, v: &str, col: Color, extra: Option<f32>| {
             plate(ui, r, 0.);
-            ui.c.fill_rect(rect(r.x + 11., r.y - 0.5, 20., 3.), dot(k));
+            if !ui.c.soft() {
+                ui.c.fill_rect(rect(r.x + 11., r.y - 0.5, 20., 3.), dot(k));
+            }
             ui.c.text_mid(name, rect(r.x + 11., r.y + 7., 60., 19.), &ui.dim(14.).label());
             let st = TextStyle::new(20., col).display().right();
             ui.c.text_mid(v, rect(r.right() - 76., r.y + 5., 65., 24.), &st);
@@ -130,7 +132,9 @@ impl TabView for Stats {
 }
 fn small(ui: &mut Ui, r: Rect, k: Color, name: &str) {
     plate(ui, r, 0.);
-    ui.c.fill_rect(rect(r.x + 11., r.y - 0.5, 20., 3.), k);
+    if !ui.c.soft() {
+        ui.c.fill_rect(rect(r.x + 11., r.y - 0.5, 20., 3.), k);
+    }
     ui.c.text_mid(name, rect(r.x + 11., r.y + 6., 40., 19.), &ui.dim(14.).label());
 }
 fn arrows(ui: &mut Ui, r: Rect, a: f64, b: f64, icons: [Icon; 2]) {
