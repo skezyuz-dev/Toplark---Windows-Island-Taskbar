@@ -68,4 +68,8 @@ embed-resource = "3"
 
 [dev-dependencies]
 toplark-ui.workspace = true
+toplark-ledge.workspace = true
+toplark-shell.workspace = true
+toplark-widgets.workspace = true
+toplark-settings.workspace = true
 image.workspace = true

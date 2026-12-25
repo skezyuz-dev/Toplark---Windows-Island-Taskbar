@@ -378,7 +378,7 @@ impl Surface {
             Raw::DragLeave => Event::DragLeave,
             Raw::Drop(x, y, f) => Event::Drop(p(x, y), f),
             Raw::Blur => Event::Blur,
-            Raw::Paste | Raw::Combo(_) | Raw::Close | Raw::Gone | Raw::Display | Raw::Foreground | Raw::Host(..) => return None,
+            Raw::Paste | Raw::Combo(_) | Raw::Close | Raw::Gone | Raw::Display | Raw::Foreground | Raw::Restack | Raw::Host(..) => return None,
         })
     }
 

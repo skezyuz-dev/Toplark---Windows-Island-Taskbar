@@ -31,6 +31,7 @@ impl App {
             Raw::Host(m, w, l) => return self.host_message(m, w, l),
             Raw::Display => return self.displays_changed(false),
             Raw::Foreground => return self.front(h),
+            Raw::Restack => return self.restacked(),
             _ => {}
         }
         let Some(i) = self.surfaces.iter().position(|s| s.win.hwnd == h && s.dying.is_none()) else { return };
@@ -306,7 +307,7 @@ impl App {
             },
             _ if m == super::taskbar_created() => {
                 self.parts.explorer_restarted();
-                self.settle_widgets();
+                self.restacked();
                 self.config_applied(None);
             }
             _ => {}

@@ -120,7 +120,7 @@ pub fn pick_color(ctx: Arc<Ctx>) {
         return;
     }
     spawn("color-picker", move || {
-        ctx.info("Pick a color", "Click anywhere. Right-click cancels.");
+        ctx.info("Pick a colour", "Click anywhere. Right-click cancels.");
         if let Some(p) = next_click() {
             deliver(&ctx, p);
         }

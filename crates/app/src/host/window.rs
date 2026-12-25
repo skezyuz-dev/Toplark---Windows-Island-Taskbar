@@ -42,6 +42,8 @@ pub enum Raw {
     Display,
     /// Another window came to the front.
     Foreground,
+    /// A window was minimised or restored.
+    Restack,
     /// A message for the host window.
     Host(u32, usize, isize),
 }

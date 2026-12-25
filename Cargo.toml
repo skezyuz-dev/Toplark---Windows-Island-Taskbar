@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 repository = "https://github.com/skezyuz-dev/Toplark---Windows-Island-Taskbar"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 license = "MIT"
 

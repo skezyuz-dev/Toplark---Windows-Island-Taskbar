@@ -10,7 +10,7 @@ pub fn commands() -> Vec<(&'static str, &'static str, Action)> {
         ("Take a screenshot", "capture screen", Screenshot),
         ("Snip part of the screen", "screenshot region crop", Snip),
         ("Record the screen", "video capture stop recording", ToggleRecording),
-        ("Pick a color", "colour eyedropper hex", PickColor),
+        ("Pick a colour", "colour eyedropper hex", PickColor),
         ("Mute sound", "volume unmute silence", ToggleMute),
         ("Mute microphone", "mic unmute", ToggleMic),
         ("Turn Wi-Fi on or off", "wifi wireless", ToggleWifi),

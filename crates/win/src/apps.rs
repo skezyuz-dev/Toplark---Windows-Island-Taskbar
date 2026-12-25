@@ -79,6 +79,40 @@ fn send_apps(ctx: &Ctx, sent: &mut Vec<App>) {
 }
 
 pub fn list_apps() -> Vec<App> {
+    let mut v = shell_apps();
+    if v.is_empty() {
+        // Without the shell's own list, the Start menu's shortcuts still give nearly everything.
+        for root in ["APPDATA", "PROGRAMDATA"].iter().filter_map(std::env::var_os) {
+            shortcuts(&Path::new(&root).join(START_MENU), 4, &mut v);
+        }
+    }
+    v.sort_by_cached_key(|a: &App| a.name.to_lowercase());
+    v.dedup_by(|a, b| a.id == b.id);
+    v
+}
+
+const START_MENU: &str = "Microsoft\\Windows\\Start Menu\\Programs";
+fn shortcuts(dir: &Path, depth: u8, v: &mut Vec<App>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            if depth > 0 {
+                shortcuts(&p, depth - 1, v);
+            }
+            continue;
+        }
+        let (Some(name), Some(id)) = (p.file_stem().and_then(|n| n.to_str()), p.to_str()) else { continue };
+        if !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")) {
+            continue;
+        }
+        let target = pins::read_shortcut(&p).and_then(|s| s.target);
+        if rules::is_app_entry(name, target.as_deref()) {
+            v.push(App { id: id.into(), name: name.into(), icon: None, path: target.map(PathBuf::from) });
+        }
+    }
+}
+
+fn shell_apps() -> Vec<App> {
     let mut v = vec![];
     // SAFETY: shell enumeration on this STA thread; every returned string is freed by take_pwstr.
     unsafe {
@@ -99,8 +133,6 @@ pub fn list_apps() -> Vec<App> {
             v.push(App { id, name, icon: None, path: target.filter(|t| t.contains(":\\")).map(PathBuf::from) });
         }
     }
-    v.sort_by_cached_key(|a: &App| a.name.to_lowercase());
-    v.dedup_by(|a, b| a.id == b.id);
     v
 }
 
@@ -137,7 +169,7 @@ fn watch(tx: Sender<Msg>) {
     use windows::Win32::System::Registry::*;
     use windows::Win32::System::Threading::CreateEventW;
     spawn("app-watch", move || {
-        let start = "Microsoft\\Windows\\Start Menu\\Programs";
+        let start = START_MENU;
         let dirs = [
             std::env::var_os("ProgramData").map(|p| Path::new(&p).join(start)),
             std::env::var_os("APPDATA").map(|p| Path::new(&p).join(start)),

@@ -78,8 +78,8 @@ pub struct App {
     thumbs: Vec<thumbs::Thumb>,
     /// Screen whose foreground window is full-screen.
     full: Option<usize>,
-    /// Widgets are lifted above everything while "Show desktop" is on.
-    lifted: bool,
+    /// When to look again whether widgets are still behind the apps.
+    tidy: [Option<Instant>; 2],
     /// First run, and its Settings window has not been closed yet.
     welcoming: bool,
     _front: desk::ForegroundWatch,
@@ -277,7 +277,7 @@ impl App {
             parts: parts::Parts::new(host, inbox.clone()),
             thumbs: vec![],
             full: None,
-            lifted: false,
+            tidy: [None; 2],
             welcoming: first_run && !mode.demo && !at_login,
             _front: desk::ForegroundWatch::new(),
             recording: false,
@@ -407,12 +407,20 @@ impl App {
         }
         let foreground = matches!(u, Update::Foreground { .. } | Update::Game(_));
         let claude = matches!(u, Update::Claude(_));
+        // An app can open or come forward without taking the focus.
+        let windows = matches!(u, Update::Taskbar(_) | Update::Windows(_));
+        let tick = matches!(u, Update::Stats(_));
         self.env.state.apply(u);
         if claude {
             self.offer_claude();
         }
         if foreground {
             self.foreground_changed();
+        }
+        if windows {
+            self.restacked();
+        } else if tick {
+            self.tidy_widgets();
         }
     }
 
@@ -421,6 +429,10 @@ impl App {
         let due = |t: &mut Option<Instant>| t.is_some_and(|x| x <= now) && t.take().is_some();
         if due(&mut self.toast_end) {
             self.update(Update::Toast(None));
+        }
+        // Both, not only the first: `|` does not stop early.
+        if self.tidy.iter_mut().fold(false, |a, t| due(t) | a) {
+            self.tidy_widgets();
         }
         if due(&mut self.switcher_at) {
             if let Some(i) = self.find(&Kind::AltTab) {
@@ -465,7 +477,7 @@ impl App {
 
     fn deadline(&self) -> Option<Instant> {
         let frames = self.surfaces.iter().filter_map(|s| s.due(&self.env));
-        let timers = [self.toast_end, self.switcher_at, self.store.due()];
+        let timers = [self.toast_end, self.switcher_at, self.store.due(), self.tidy[0], self.tidy[1]];
         frames.chain(timers.into_iter().flatten()).min()
     }
 
