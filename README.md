@@ -152,8 +152,7 @@ Much of the code, text and artwork was made with the help of an AI model.
 
 ## Not affiliated
 
-The idea of putting these tools together in one app was inspired by NotchPixel. Toplark is an
-independent project with its own code, artwork and design. It is not affiliated with, endorsed by or
-sponsored by NotchPixel, Microsoft, Anthropic, OpenAI, Twitch, GitHub or any other company named here. Windows
+Toplark is an independent project with its own code, artwork and design. It is not affiliated with, endorsed by or
+sponsored by Microsoft, Anthropic, OpenAI, Twitch, GitHub or any other company named here. Windows
 is a trademark of the Microsoft group of companies; Claude is a trademark of Anthropic; Codex is a product of OpenAI. All names belong
 to their owners and are used only to say what Toplark works with.
