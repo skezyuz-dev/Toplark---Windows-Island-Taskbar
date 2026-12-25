@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+repository = "https://github.com/skezyuz-dev/Toplark---Windows-Island-Taskbar"
+version = "0.1.2"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+toplark-gfx = { path = "crates/gfx" }
+toplark-model = { path = "crates/model" }
+toplark-ui = { path = "crates/ui" }
+toplark-services = { path = "crates/services" }
+toplark-ledge = { path = "crates/ledge" }
+toplark-shell = { path = "crates/shell" }
+toplark-widgets = { path = "crates/widgets" }
+toplark-settings = { path = "crates/settings" }
+toplark-win = { path = "crates/win" }
+toplark-claude = { path = "crates/claude" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "ico"] }
+windows = "0.62"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+strip = true

@@ -1,0 +1,22 @@
+THIRD-PARTY NOTICES FOR TOPLARK
+
+Toplark itself is under the MIT License, see LICENSE. It contains the work of others, listed here
+with their licences. Every one of them allows use, change and distribution, also commercially, as long
+as these notices stay with the program.
+
+Fonts (SIL Open Font License 1.1)
+  Onest           static weights 600 and 700, Latin characters only
+  Fraunces        static weight 600, upright and italic, Latin characters only
+  Inter           Regular, Medium, SemiBold, Bold
+  JetBrains Mono  Medium, Bold
+
+Code
+  nightlight-cli by Nathan Babcock (MIT). crates/win/src/logic/blobs.rs reads and writes Windows'
+  night light setting the way that project worked out.
+  The Rust standard library (MIT or Apache-2.0), Copyright (c) The Rust Project Contributors.
+  Programs built with the GNU toolchain also contain parts of the MinGW-w64 runtime
+  (https://www.mingw-w64.org, mostly public domain and ZPL 2.1) and of the GCC runtime library
+  (GPL-3.0 with the GCC Runtime Library Exception, which allows this use).
+  The Rust libraries at the end of this file.
+
+Where a library offers a choice of licences, Toplark uses it under the one printed here.

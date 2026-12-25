@@ -1,0 +1,12 @@
+[package]
+name = "toplark-widgets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+toplark-gfx.workspace = true
+toplark-model.workspace = true
+toplark-ui.workspace = true
+chrono.workspace = true

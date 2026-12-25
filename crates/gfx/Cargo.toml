@@ -1,0 +1,12 @@
+[package]
+name = "toplark-gfx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+tiny-skia = "0.12"
+cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash"] }
+svgtypes = "0.16"
+image.workspace = true

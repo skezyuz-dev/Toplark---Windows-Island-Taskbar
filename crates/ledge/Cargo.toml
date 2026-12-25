@@ -1,0 +1,13 @@
+[package]
+name = "toplark-ledge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+toplark-gfx.workspace = true
+toplark-model.workspace = true
+toplark-ui.workspace = true
+toplark-widgets.workspace = true
+chrono.workspace = true

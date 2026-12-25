@@ -1,0 +1,17 @@
+[package]
+name = "toplark-claude"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+toplark-model.workspace = true
+# Claude Code's settings are the user's own file: keep its key order and its numbers.
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+chrono.workspace = true
+getrandom = "0.4"
+memchr = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }

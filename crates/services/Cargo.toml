@@ -1,0 +1,24 @@
+[package]
+name = "toplark-services"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+toplark-gfx.workspace = true
+toplark-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+# Time zones named in calendars.
+chrono-tz = "0.10"
+# TLS certificates are checked by the operating system, so company and antivirus roots work.
+ureq = { version = "3", default-features = false, features = ["gzip", "rustls-no-provider", "platform-verifier", "win-system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-platform-verifier = "0.7"
+qrcode = { version = "0.15", default-features = false, features = ["std"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+sha1_smol = "1"
+getrandom = "0.4"
+if-addrs = "0.16"

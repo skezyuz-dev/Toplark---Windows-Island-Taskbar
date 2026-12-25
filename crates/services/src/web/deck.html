@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#110f0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toplark">
+<title>Toplark remote</title>
+<style>
+:root{color-scheme:dark;--bg:#110f0d;--card:#1a1714;--key:#221e1a;--press:#3a332c;--line:#4a4239;--text:#f7f1e8;--dim:#b8ac9d;--faint:#958a7c;--accent:#ff9d5c;--good:#86c98a;--bad:#ff6b5c;--head:Onest,Figtree,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;display:flex;flex-direction:column;height:100dvh}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+[hidden]{display:none!important}
+/* masthead: chapters first, then what is playing */
+#top{order:-1;flex:none;padding:calc(10px + env(safe-area-inset-top)) 18px 0;display:flex;align-items:center;gap:10px;font:15px/1.3 var(--head);color:var(--dim)}
+#top::before{content:"Toplark";color:var(--text);font-size:19px;margin-right:auto}
+#line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+#mini{display:none}
+#dot{width:16px;height:3px;background:var(--faint);flex:none}
+#dot.on{background:var(--good)}
+main{flex:1;min-height:0;position:relative}
+main>section{position:absolute;inset:0;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.scroll{overflow-y:auto;overscroll-behavior:contain}
+nav{order:-1;flex:none;display:flex;gap:2px;margin:0 18px;border-bottom:1px solid var(--line)}
+nav button{flex:1 1 auto;padding:12px 0 10px;color:var(--dim);font:500 16px/1.2 var(--head);border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-current=true]{color:var(--text);border-color:var(--accent)}
+.key{background:var(--key);border:1px solid var(--line);border-radius:7px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:550;font-size:15px;transition:transform .09s,background .09s}
+.key:active,.key.down{background:var(--press);transform:scale(.97)}
+/* trackpad */
+#pad{flex:1;min-height:120px;border-radius:8px;border:1px solid var(--line);background:radial-gradient(circle,#3a332c 1px,transparent 1.3px) center/22px 22px;touch-action:none;display:grid;place-items:center;overflow:hidden}
+#pad p{background:var(--bg);padding:8px 14px;margin:0;text-align:center;color:var(--faint);font-size:14px;line-height:1.65;pointer-events:none;transition:opacity .3s}
+#pad.used p{opacity:0}
+#pad.hold{box-shadow:inset 0 0 0 2px var(--accent)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.row>.small{flex:0 0 60px}
+#typing{display:flex;flex-direction:column;gap:10px}
+#field{width:100%;height:50px;border-radius:6px;border:1px solid var(--line);background:#000;padding:12px 16px;resize:none;-webkit-user-select:text;user-select:text;outline:none;white-space:nowrap;overflow:hidden}
+#field:focus{border-color:var(--accent)}
+#keys{display:flex;gap:7px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+#keys::-webkit-scrollbar{display:none}
+#keys .key{flex:none;min-width:50px;min-height:44px;border-radius:5px;font-size:14px;padding:0 11px}
+#keys .key.lock{background:var(--accent);color:#22130a}
+/* media */
+#cover{flex:1;min-height:0;display:grid;place-items:center}
+#art{height:100%;aspect-ratio:1;max-width:100%;max-height:340px;border-radius:9px;background:var(--card) center/cover;display:grid;place-items:center;color:var(--faint)}
+#song{text-align:left;border-left:3px solid var(--accent);padding-left:14px}
+#song b,#song span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#song b{font:600 27px/1.2 var(--head)}
+#song span{color:var(--dim);font-family:var(--head);min-height:22px}
+.times{display:flex;justify-content:space-between;color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums;margin-top:-4px}
+.play{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px}
+.play button{height:64px;border:1px solid var(--line);border-radius:7px;display:grid;place-items:center}
+.play button:active{background:var(--key)}
+.play svg{fill:currentColor}
+.play .big{background:var(--accent);border-color:var(--accent);color:#22130a}
+.play .big:active{background:#ffbe92}
+.play button:disabled{opacity:.3}
+.vol{display:flex;align-items:center;gap:12px}
+.vol button{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--dim)}
+.slide{flex:1;height:44px;display:flex;align-items:center;touch-action:none;cursor:pointer}
+.slide i{display:block;width:100%;height:14px;background:var(--key);overflow:hidden;-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);transition:height .12s}
+.slide.on i{height:22px}
+.slide b{display:block;height:100%;width:0;background:var(--text)}
+#seek b{background:var(--accent)}
+/* apps */
+.find{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:0 6px;color:var(--faint)}
+.find input{flex:1;min-width:0;height:48px;border:0;background:none;outline:none;color:var(--text);-webkit-user-select:text;user-select:text}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:18px 8px;align-content:start;flex:1}
+#grid button{display:grid;justify-items:center;align-content:start;gap:8px;font-size:12.5px;color:var(--dim);min-width:0}
+#grid button:active em{transform:scale(.92)}
+#grid em{border:1px solid var(--line);width:58px;height:58px;border-radius:8px;background:var(--card) center/38px no-repeat;display:grid;place-items:center;font:600 24px/1 var(--head);color:var(--text);transition:transform .09s}
+#grid span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.2}
+.note{color:var(--dim);text-align:center;margin:40px auto;max-width:270px;font-size:15px;grid-column:1/-1}
+/* modes */
+.pick{display:flex;gap:18px}
+.pick button{min-height:42px;font:19px var(--head);color:var(--faint)}
+.pick button[aria-pressed=true]{color:var(--accent)}
+.stack{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.wide{flex:1;border-radius:9px;font-size:17px;flex-direction:column;background:var(--accent);color:#22130a}
+.wide:active{background:#ffbe92}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tools .key{flex-direction:column;min-height:72px;font-size:13px;gap:7px;line-height:1.15}
+#clock{font:600 52px var(--head);text-align:left;font-variant-numeric:tabular-nums;line-height:1.2}
+.game{flex:1;display:flex;align-items:center;justify-content:space-between;touch-action:none;gap:14px}
+.cross{display:grid;grid-template-columns:repeat(3,52px);grid-auto-rows:52px;gap:6px}
+.cross .key{min-height:0;touch-action:none;font-size:17px}
+.acts .key{font-size:13px}
+/* pc */
+#gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gauge{border-top:1px solid var(--line);padding:10px 2px}
+.gauge span{color:var(--dim);font:16px var(--head)}
+.gauge b{display:block;font:600 38px/1.2 var(--head)}
+.gauge i{display:block;height:11px;background:var(--key);overflow:hidden;margin-top:6px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+.gauge u{display:block;height:100%;background:var(--accent)}
+.hold{position:relative;overflow:hidden}
+.hold::before{content:"";position:absolute;inset:0;background:#b3312a;transform:scaleX(0);transform-origin:left}
+.hold.down::before{transform:scaleX(1);transition:transform .9s linear}
+.hold>*{position:relative}
+.hint{text-align:center;color:var(--faint);font-size:13.5px;margin:0}
+/* before the remote may be used */
+#gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:30px;text-align:center;z-index:5}
+#gate h1{font:600 32px/1.2 var(--head);margin:22px 0 8px}
+#gate p{color:var(--dim);margin:0 auto;max-width:300px}
+#gate .key{background:var(--accent);color:#22130a;padding:0 26px;margin:26px auto 0}
+#code{font:600 60px var(--head);letter-spacing:.06em;margin-top:18px}
+.dots{display:flex;gap:9px;justify-content:center}
+.dots i{width:5px;height:24px;background:var(--accent);animation:b 1.2s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,70%,100%{opacity:.25}35%{opacity:1}}
+@media(orientation:landscape) and (max-height:500px){
+main>section{padding:10px max(16px,env(safe-area-inset-left));overflow-y:auto}
+#top{display:none}nav button{padding:7px 0 6px}
+#p-media.act{display:grid;grid-template-columns:auto 1fr;column-gap:24px;row-gap:6px;align-content:center}#cover{grid-row:1/5;height:200px}
+.tools .key{min-height:52px}.cross{grid-auto-rows:46px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.dots i{animation:none}}
+</style>
+</head>
+<body>
+<div id="top"><div id="mini"></div><span id="line"></span><i id="dot"></i></div>
+<main>
+<section id="p-pad">
+ <div id="pad" role="application" aria-label="Trackpad"><p>Slide a finger to steer, tap to click.<br>Two fingers scroll, or right-click with a tap.<br>To drag, tap and then hold.</p></div>
+ <div class="row"><button class="key" data-btn="l">Left</button><button class="key small" id="kb" aria-label="Keyboard"></button><button class="key" data-btn="r">Right</button></div>
+ <div id="typing" hidden><textarea id="field" rows="1" aria-label="Type on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"></textarea><div id="keys"></div></div>
+</section>
+<section id="p-media" hidden>
+ <div id="cover"><div id="art"></div></div>
+ <div id="song"><b id="title"></b><span id="artist"></span></div>
+ <div><div class="slide" id="seek"><i><b></b></i></div><div class="times"><span id="now">0:00</span><span id="end"></span></div></div>
+ <div class="play"><button data-do="prev" id="b-prev" aria-label="Previous"></button><button class="big" data-do="playpause" id="b-play" aria-label="Play or pause"></button><button data-do="next" id="b-next" aria-label="Next"></button></div>
+ <div class="vol"><button data-do="mute" id="b-mute" aria-label="Mute"></button><div class="slide" id="vol"><i><b></b></i></div></div>
+</section>
+<section id="p-apps" hidden><label class="find"><span id="lens"></span><input id="q" type="search" placeholder="Search apps on the PC" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label><div id="grid" class="scroll"></div></section>
+<section id="p-modes" hidden>
+ <div class="pick" id="pick"><button data-m="slides">Slides</button><button data-m="movies">Movies</button><button data-m="games">Games</button></div>
+ <div class="stack" id="m-slides"><button id="clock" aria-label="Talk timer, tap to restart">0:00</button><button class="key wide" data-key="right" id="s-next">Next</button><div class="row"><button class="key" data-key="left" id="s-back">Back</button></div><div class="tools"><button class="key" data-key="f5" id="s-start">Start</button><button class="key" data-key="b" id="s-black">Black screen</button><button class="key" data-key="esc" id="s-end">End</button></div></div>
+ <div class="stack" id="m-movies"><button class="key wide" data-key="space" id="v-play">Play or pause</button><div class="row"><button class="key" data-key="left" data-rep id="v-back">Back</button><button class="key" data-key="right" data-rep id="v-fwd">Forward</button></div><div class="tools"><button class="key" data-key="f" id="v-full">Full screen</button><button class="key" data-key="m" id="v-mute">Mute</button><button class="key" data-key="esc" id="v-esc">Exit</button><button class="key" data-key="volumedown" data-rep id="v-down">Quieter</button><button class="key" data-key="volumeup" data-rep id="v-up">Louder</button><button class="key" data-key="c" id="v-cc">Subtitles</button></div></div>
+ <div class="stack" id="m-games"><div class="game"><div class="cross"><span></span><button class="key" data-hold="w">W</button><span></span><button class="key" data-hold="a">A</button><button class="key" data-hold="s">S</button><button class="key" data-hold="d">D</button></div><div class="cross acts"><span></span><button class="key" data-hold="e">E</button><span></span><button class="key" data-hold="shift">Shift</button><button class="key" data-hold="space">Jump</button><button class="key" data-hold="ctrl">Ctrl</button></div></div><div class="tools"><button class="key" data-key="win+g" id="g-bar">Game Bar</button><button class="key" data-key="win+alt+g" id="g-clip">Save clip</button><button class="key" data-do="rec" id="g-rec">Record</button><button class="key" data-do="shot" id="g-shot">Screenshot</button><button class="key" data-key="alt+tab" id="g-tab">Switch window</button><button class="key" data-do="mic" id="g-mic">Mic</button></div></div>
+</section>
+<section id="p-pc" class="scroll" hidden>
+ <div id="gauges"></div>
+ <div class="tools"><button class="key" data-do="desktop" id="c-desk">Desktop</button><button class="key" data-do="shot" id="c-shot">Screenshot</button><button class="key" data-do="mic" id="c-mic">Mic</button></div>
+ <div class="row"><button class="key" data-do="lock" id="c-lock">Lock</button><button class="key hold" data-long="sleep"><span>Sleep</span></button></div>
+ <div class="row"><button class="key hold" data-long="restart"><span>Restart</span></button><button class="key hold" data-long="shutdown"><span>Shut down</span></button></div>
+ <p class="hint">Hold Sleep, Restart or Shut down until the button fills up.</p>
+</section>
+</main>
+<nav id="nav"><button data-p="pad">Pointer</button><button data-p="apps">Open</button><button data-p="modes">Remotes</button><button data-p="media">Sound</button><button data-p="pc">Computer</button></nav>
+<div id="gate"><div><div class="dots" id="wait"><i></i><i></i><i></i></div><div id="code" hidden></div><h1 id="g-h">Connecting</h1><p id="g-p">Looking for the PC on this Wi-Fi.</p><button class="key" id="again" hidden>Try again</button></div></div>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),all=(q,f)=>document.querySelectorAll(q).forEach(f);
+const P={"layout-grid":"M5 3L6.59 3Q8 3 9 4L9 4Q10 5 10 6.41L10 8Q10 10 8 10L6.41 10Q5 10 4 9L4 9Q3 8 3 6.59L3 5Q3 3 5 3z|M16 3L17.59 3Q19 3 20 4L20 4Q21 5 21 6.41L21 8Q21 10 19 10L17.41 10Q16 10 15 9L15 9Q14 8 14 6.59L14 5Q14 3 16 3z|M5 14L6.59 14Q8 14 9 15L9 15Q10 16 10 17.41L10 19Q10 21 8 21L6.41 21Q5 21 4 20L4 20Q3 19 3 17.59L3 16Q3 14 5 14z|M16 14L17.59 14Q19 14 20 15L20 15Q21 16 21 17.41L21 19Q21 21 19 21L17.41 21Q16 21 15 20L15 20Q14 19 14 17.59L14 16Q14 14 16 14z","play":"M6.93 3.59L19.07 11.41Q20 12 19.07 12.59L6.93 20.41Q6 21 6 19.9L6 4.1Q6 3 6.93 3.59z","pause":"M7.47 4L8.03 4Q9.5 4 9.5 5.47L9.5 18.53Q9.5 20 8.03 20L7.47 20Q6 20 6 18.53L6 5.47Q6 4 7.47 4z|M15.97 4L16.53 4Q18 4 18 5.47L18 18.53Q18 20 16.53 20L15.97 20Q14.5 20 14.5 18.53L14.5 5.47Q14.5 4 15.97 4z","skip-back":"M18.11 4.65L8.89 11.35Q8 12 8.89 12.65L18.11 19.35Q19 20 19 18.9L19 5.1Q19 4 18.11 4.65z|M4.5 4L4.5 20","skip-forward":"M5.89 4.65L15.11 11.35Q16 12 15.11 12.65L5.89 19.35Q5 20 5 18.9L5 5.1Q5 4 5.89 4.65z|M19.5 4L19.5 20","volume-1":"M4.68 9L5 9Q7 9 8.41 7.59L11.22 4.78Q12 4 12 5.1L12 18.9Q12 20 11.22 19.22L8.41 16.41Q7 15 5 15L4.68 15Q3 15 3 13.32L3 10.68Q3 9 4.68 9z|M16 9L17.16 10.74Q18 12 17.16 13.26L16 15","volume-2":"M4.68 9L5 9Q7 9 8.41 7.59L11.22 4.78Q12 4 12 5.1L12 18.9Q12 20 11.22 19.22L8.41 16.41Q7 15 5 15L4.68 15Q3 15 3 13.32L3 10.68Q3 9 4.68 9z|M15.5 9.5L16.37 10.95Q17 12 16.37 13.05L15.5 14.5|M18.5 6L20 9Q21.5 12 20 15L18.5 18","volume-x":"M4.68 9L5 9Q7 9 8.41 7.59L11.22 4.78Q12 4 12 5.1L12 18.9Q12 20 11.22 19.22L8.41 16.41Q7 15 5 15L4.68 15Q3 15 3 13.32L3 10.68Q3 9 4.68 9z|M16 9L22 15|M22 9L16 15","mic":"M12 3L12 3Q13 3 13.71 3.71L14 4Q15 5 15 6.41L15 10.59Q15 12 14 13L13.71 13.29Q13 14 12 14L12 14Q11 14 10.29 13.29L10 13Q9 12 9 10.59L9 6.41Q9 5 10 4L10.29 3.71Q11 3 12 3z|M5 11L5 12.5Q5 14 6.06 15.06L7 16Q9 18 11.83 18L12.17 18Q15 18 17 16L17.94 15.06Q19 14 19 12.5L19 11|M12 18L12 21","mic-off":"M12 3L12 3Q13 3 13.71 3.71L14 4Q15 5 15 6.41L15 10.59Q15 12 14 13L13.71 13.29Q13 14 12 14L12 14Q11 14 10.29 13.29L10 13Q9 12 9 10.59L9 6.41Q9 5 10 4L10.29 3.71Q11 3 12 3z|M5 11L5 12.5Q5 14 6.06 15.06L7 16Q9 18 11.83 18L12.17 18Q15 18 17 16L17.94 15.06Q19 14 19 12.5L19 11|M12 18L12 21|M3 3L21 21","camera":"M4.68 7L5.2 7Q7 7 8 5.5L8 5.5Q9 4 10.8 4L13.2 4Q15 4 16 5.5L16 5.5Q17 7 18.8 7L19.32 7Q21 7 21 8.68L21 18Q21 20 19 20L5 20Q3 20 3 18L3 8.68Q3 7 4.68 7z|M12 9.4L12 9.4Q13.49 9.4 14.54 10.45L14.55 10.46Q15.6 11.51 15.6 13L15.6 13Q15.6 14.49 14.55 15.54L14.54 15.55Q13.49 16.6 12 16.6L12 16.6Q10.51 16.6 9.46 15.55L9.45 15.54Q8.4 14.49 8.4 13L8.4 13Q8.4 11.51 9.45 10.46L9.46 10.45Q10.51 9.4 12 9.4z","video":"M4 6L9.88 6Q12 6 13.5 7.5L13.5 7.5Q15 9 15 11.12L15 16Q15 18 13 18L7.12 18Q5 18 3.5 16.5L3.5 16.5Q2 15 2 12.88L2 8Q2 6 4 6z|M19.6 8.8L21.12 7.66Q22 7 22 8.1L22 15.9Q22 17 21.12 16.34L19.6 15.2Q18 14 18 12L18 12Q18 10 19.6 8.8z","monitor":"M4 3L16.88 3Q19 3 20.5 4.5L20.5 4.5Q22 6 22 8.12L22 14Q22 16 20 16L7.12 16Q5 16 3.5 14.5L3.5 14.5Q2 13 2 10.88L2 5Q2 3 4 3z|M12 16L12 20|M7 20.5L17 20.5","keyboard":"M4 5L16.88 5Q19 5 20.5 6.5L20.5 6.5Q22 8 22 10.12L22 17Q22 19 20 19L7.12 19Q5 19 3.5 17.5L3.5 17.5Q2 16 2 13.88L2 7Q2 5 4 5z|M6 9.5L7 9.5|M10 9.5L11 9.5|M14 9.5L15 9.5|M18 9.5L18.5 9.5|M8 14.5L16 14.5","mouse":"M12 2L12 2Q14 2 15.41 3.41L16 4Q18 6 18 8.83L18 15.17Q18 18 16 20L15.41 20.59Q14 22 12 22L12 22Q10 22 8.59 20.59L8 20Q6 18 6 15.17L6 8.83Q6 6 8 4L8.59 3.41Q10 2 12 2z|M12 6L12 10","gamepad-2":"M8.5 6L15.5 6Q18 6 19.5 8L19.5 8Q21 10 21.31 12.48L21.79 16.33Q22 18 20.32 18L20 18Q18 18 16.59 16.59L16.5 16.5Q15 15 12.88 15L11.12 15Q9 15 7.5 16.5L7.41 16.59Q6 18 4 18L3.68 18Q2 18 2.21 16.33L2.69 12.48Q3 10 4.5 8L4.5 8Q6 6 8.5 6z|M8 9L8 12|M6.5 10.5L9.5 10.5|M15.5 10.5L16 10.5","x":"M5 5L19 19|M19 5L5 19","chevron-left":"M15 5L9.41 10.59Q8 12 9.41 13.41L15 19","chevron-right":"M9 5L14.59 10.59Q16 12 14.59 13.41L9 19","search":"M9.99 3.2L10.01 3.2Q12.82 3.2 14.81 5.19L14.81 5.19Q16.8 7.18 16.8 9.99L16.8 10.01Q16.8 12.82 14.81 14.81L14.81 14.81Q12.82 16.8 10.01 16.8L9.99 16.8Q7.18 16.8 5.19 14.81L5.19 14.81Q3.2 12.82 3.2 10.01L3.2 9.99Q3.2 7.18 5.19 5.19L5.19 5.19Q7.18 3.2 9.99 3.2z|M15.2 15.2L21 21","clock":"M12 3L12 3Q15.73 3 18.37 5.63L18.37 5.63Q21 8.27 21 12L21 12Q21 15.73 18.37 18.37L18.37 18.37Q15.73 21 12 21L12 21Q8.27 21 5.63 18.37L5.63 18.37Q3 15.73 3 12L3 12Q3 8.27 5.63 5.63L5.63 5.63Q8.27 3 12 3z|M12 7L12 10.12Q12 12 13.68 12.84L16 14","circle-dot":"M12 3L12 3Q15.73 3 18.37 5.63L18.37 5.63Q21 8.27 21 12L21 12Q21 15.73 18.37 18.37L18.37 18.37Q15.73 21 12 21L12 21Q8.27 21 5.63 18.37L5.63 18.37Q3 15.73 3 12L3 12Q3 8.27 5.63 5.63L5.63 5.63Q8.27 3 12 3z|M12 9L12 9Q13.24 9 14.12 9.88L14.12 9.88Q15 10.76 15 12L15 12Q15 13.24 14.12 14.12L14.12 14.12Q13.24 15 12 15L12 15Q10.76 15 9.88 14.12L9.88 14.12Q9 13.24 9 12L9 12Q9 10.76 9.88 9.88L9.88 9.88Q10.76 9 12 9z","square":"M6 4L14.88 4Q17 4 18.5 5.5L18.5 5.5Q20 7 20 9.12L20 18Q20 20 18 20L9.12 20Q7 20 5.5 18.5L5.5 18.5Q4 17 4 14.88L4 6Q4 4 6 4z","lock":"M6 11L14.88 11Q17 11 18.5 12.5L18.5 12.5Q20 14 20 16.12L20 19Q20 21 18 21L9.12 21Q7 21 5.5 19.5L5.5 19.5Q4 18 4 15.88L4 13Q4 11 6 11z|M8 11L8 7.6Q8 6 9 4.75L9 4.75Q10 3.5 11.6 3.5L12.4 3.5Q14 3.5 15 4.75L15 4.75Q16 6 16 7.6L16 11","rotate-ccw":"M4 4L4 8Q4 10 6 10L10 10|M4 10L6.88 7.12Q9 5 12 5L12 5Q15 5 17.12 7.12L18.23 8.23Q20 10 20 12.5L20 12.5Q20 15 18.23 16.77L17.12 17.88Q15 20 12 20L11.66 20Q9 20 7 18.25L5 16.5","rotate-cw":"M20 4L20 8Q20 10 18 10L14 10|M20 10L17.12 7.12Q15 5 12 5L12 5Q9 5 6.88 7.12L5.77 8.23Q4 10 4 12.5L4 12.5Q4 15 5.77 16.77L6.88 17.88Q9 20 12 20L12.34 20Q15 20 17 18.25L19 16.5","maximize":"M13 4L18 4Q20 4 20 6L20 11|M20 4L13.5 10.5|M11 20L6 20Q4 20 4 18L4 13|M4 20L10.5 13.5","move":"M12.66 3.88L14.34 6.12Q15 7 13.9 7L10.1 7Q9 7 9.66 6.12L11.34 3.88Q12 3 12.66 3.88z|M12.66 20.12L14.34 17.88Q15 17 13.9 17L10.1 17Q9 17 9.66 17.88L11.34 20.12Q12 21 12.66 20.12z|M3.88 11.34L6.12 9.66Q7 9 7 10.1L7 13.9Q7 15 6.12 14.34L3.88 12.66Q3 12 3.88 11.34z|M20.12 11.34L17.88 9.66Q17 9 17 10.1L17 13.9Q17 15 17.88 14.34L20.12 12.66Q21 12 20.12 11.34z|M11 12L13 12","gauge":"M5 19L3.89 16.79Q3 15 3 13L3 13Q3 11 4.25 9.44L5 8.5Q7 6 10.2 6L13.8 6Q17 6 19 8.5L19.75 9.44Q21 11 21 13L21 13Q21 15 20.11 16.79L19 19|M12 15L16 10","code":"M8 6L3.85 10.53Q2.5 12 3.85 13.47L8 18|M16 6L20.15 10.53Q21.5 12 20.15 13.47L16 18","captions":"M4 5L16.88 5Q19 5 20.5 6.5L20.5 6.5Q22 8 22 10.12L22 17Q22 19 20 19L7.12 19Q5 19 3.5 17.5L3.5 17.5Q2 16 2 13.88L2 7Q2 5 4 5z|M6 11L11 11|M14 11L18 11|M6 15L9 15|M12 15L18 15","app-window":"M4 4L16.88 4Q19 4 20.5 5.5L20.5 5.5Q22 7 22 9.12L22 18Q22 20 20 20L7.12 20Q5 20 3.5 18.5L3.5 18.5Q2 17 2 14.88L2 6Q2 4 4 4z|M2 9L22 9|M5.5 6.5L6 6.5","mouse-pointer-2":"M5.92 3.61L19.08 12.39Q20 13 18.92 13.22L16.24 13.75Q12.5 14.5 10.5 17.75L9.08 20.06Q8.5 21 8.29 19.92L5.21 4.08Q5 3 5.92 3.61z"};
+function icon(n,s){const N="http://www.w3.org/2000/svg",g=document.createElementNS(N,"svg");g.setAttribute("viewBox","0 0 24 24");g.setAttribute("width",s);g.setAttribute("height",s);g.setAttribute("aria-hidden","true");for(const d of P[n].split("|")){const p=document.createElementNS(N,"path");p.setAttribute("d",d);g.append(p)}return g}
+const put=(id,n,s)=>{const e=$(id);e.querySelector("svg")?.remove();e.prepend(icon(n,s))};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+
+/* ---- connection ---- */
+const KEY="toplark-phone";let mem="",ws,ready=false,stop=false,wait=500,timer;
+const load=()=>{try{return localStorage.getItem(KEY)||mem}catch(e){return mem}};
+const save=s=>{mem=s;try{localStorage.setItem(KEY,s)}catch(e){}};
+const send=m=>{if(ready&&ws.readyState===1)ws.send(JSON.stringify(m))};
+const act=(a,v)=>{send({t:"do",a,v});buzz()},key=k=>{send({t:"key",k});buzz()};
+function gate(h,p,o={}){$("gate").hidden=false;$("g-h").textContent=h;$("g-p").textContent=p;$("wait").hidden=!o.wait;$("code").hidden=!o.code;$("code").textContent=o.code||"";$("again").hidden=!o.again}
+function device(){const u=navigator.userAgent;return/iPhone/.test(u)?"iPhone":/iPad/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1)?"iPad":/Android/.test(u)?"Android":"Browser"}
+function connect(){
+ clearTimeout(timer);if(ws){ws.onclose=null;try{ws.close()}catch(e){}}
+ stop=false;ws=new WebSocket("ws://"+location.host+location.pathname+"ws");
+ ws.onopen=()=>ws.send(JSON.stringify({t:"hello",secret:load(),name:device()}));
+ ws.onmessage=e=>{const m=JSON.parse(e.data);(on[m.t]||(()=>{}))(m)};
+ ws.onclose=()=>{ready=false;$("dot").className="";release();if(stop)return;
+  if($("gate").hidden||wait>1500)gate("Connecting","If this takes long, check that the remote is on in Toplark and both devices use the same Wi-Fi.",{wait:true,again:wait>4000});
+  timer=setTimeout(connect,wait);wait=Math.min(wait*1.7,8000)}
+}
+const on={
+ new:m=>save(m.secret),
+ ok:m=>{ready=true;wait=500;$("gate").hidden=true;$("dot").className="on";pc=m.pc;head()},
+ wait:m=>{wait=500;const c=/(\d{4})$/.exec(m.name);gate("Allow this phone on the PC","On the PC, open Phone remote in Toplark and allow the phone that shows this number.",{wait:true,code:c&&c[1]})},
+ no:()=>{stop=true;ready=false;gate("Not allowed","This PC has blocked this phone. Forget it under Phone remote in Toplark to ask again.",{again:true})},
+ forgotten:()=>{stop=true;ready=false;save("");gate("Removed","The PC no longer knows this phone.",{again:true})},
+ busy:()=>{stop=true;gate("The PC is busy","Too many phones are asking at the moment. Try again in a minute.",{again:true})},
+ media:m=>{media=m.title!=null?m:null;at=Date.now();song()},
+ art:m=>{arts={id:m.id,src:m.src};song()},
+ vol:m=>{if(!dragVol)fill("vol",m.v);put("b-mute",m.m?"volume-x":"volume-2",22);for(const i of["c-mic","g-mic"])put(i,m.mic?"mic-off":"mic",21)},
+ stats:m=>gauges(m),apps:m=>{apps=m;grid()}
+};
+$("again").onclick=()=>{wait=500;gate("Connecting","Looking for the PC on this Wi-Fi.",{wait:true});connect()};
+setInterval(()=>{if(ws&&ws.readyState===1)ws.send('{"t":"alive"}')},10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!stop&&(!ws||ws.readyState>1)){wait=500;connect()}});
+
+/* ---- pages ---- */
+let pc="PC";
+function show(p){for(const n of["pad","media","apps","modes","pc"]){$("p-"+n).hidden=n!==p;$("p-"+n).classList.toggle("act",n===p)}all("#nav button",b=>b.setAttribute("aria-current",b.dataset.p===p));try{sessionStorage.p=p}catch(e){}}
+all("#nav button",b=>{b.onclick=()=>show(b.dataset.p)});
+function mode(m){for(const n of["slides","movies","games"])$("m-"+n).hidden=n!==m;all("#pick button",b=>b.setAttribute("aria-pressed",b.dataset.m===m))}
+all("#pick button",b=>b.onclick=()=>mode(b.dataset.m));mode("slides");
+
+/* ---- buttons ---- */
+all("[data-do]",b=>b.addEventListener("click",()=>act(b.dataset.do)));
+all("[data-key]",b=>{let t;const off=()=>{clearInterval(t);clearTimeout(t)};
+ if(b.hasAttribute("data-rep")){b.addEventListener("pointerdown",()=>{key(b.dataset.key);t=setTimeout(()=>t=setInterval(()=>key(b.dataset.key),130),420)});for(const e of["pointerup","pointercancel","pointerleave"])b.addEventListener(e,off)}
+ else b.addEventListener("click",()=>key(b.dataset.key))});
+const held=new Map();
+function letGo(b){const f=held.get(b);if(f){held.delete(b);b.classList.remove("down");f()}}
+function release(){for(const b of[...held.keys()])letGo(b);dragging=false;$("pad").classList.remove("hold")}
+function holds(q,msg){all(q,b=>{b.addEventListener("pointerdown",e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}b.classList.add("down");send(msg(b,true));buzz();held.set(b,()=>send(msg(b,false)))});for(const n of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(n,()=>letGo(b));b.addEventListener("contextmenu",e=>e.preventDefault())})}
+holds("[data-hold]",(b,d)=>({t:"hold",k:b.dataset.hold,d}));
+holds("[data-btn]",(b,d)=>({t:"button",b:b.dataset.btn,d}));
+all("[data-long]",b=>{let t;b.addEventListener("pointerdown",()=>{b.classList.add("down");t=setTimeout(()=>{act(b.dataset.long);b.classList.remove("down")},900)});for(const n of["pointerup","pointercancel","pointerleave"])b.addEventListener(n,()=>{clearTimeout(t);b.classList.remove("down")});b.addEventListener("contextmenu",e=>e.preventDefault())});
+addEventListener("blur",release);
+
+/* ---- trackpad ---- */
+const pad=$("pad"),T=new Map();let mx=0,my=0,sx=0,sy=0,raf=0,most=0,moved=0,began=0,lastTap=0,dragging=false,glide=0;
+function flush(){raf=0;if(mx||my){send({t:"move",x:+mx.toFixed(2),y:+my.toFixed(2)});mx=my=0}if(sx||sy){send({t:"scroll",x:+sx.toFixed(2),y:+sy.toFixed(2)});sx=sy=0}}
+const soon=()=>{raf=raf||requestAnimationFrame(flush)};
+const click=b=>{flush();send({t:"button",b,d:true});send({t:"button",b,d:false});buzz()};
+pad.addEventListener("touchstart",e=>{e.preventDefault();pad.classList.add("used");cancelAnimationFrame(glide);
+ if(!T.size){most=0;moved=0;began=e.timeStamp;dragging=e.timeStamp-lastTap<260&&e.changedTouches.length===1}
+ for(const t of e.changedTouches)T.set(t.identifier,{x:t.clientX,y:t.clientY,at:e.timeStamp,vy:0});most=Math.max(most,T.size)},{passive:false});
+pad.addEventListener("touchmove",e=>{e.preventDefault();let dx=0,dy=0,v=0;
+ for(const t of e.changedTouches){const o=T.get(t.identifier);if(!o)continue;const x=t.clientX-o.x,y=t.clientY-o.y,dt=Math.max(e.timeStamp-o.at,4);o.vy=o.vy*.6+y/dt*.4;v=Math.hypot(x,y)/dt;dx+=x;dy+=y;o.x=t.clientX;o.y=t.clientY;o.at=e.timeStamp;moved+=Math.hypot(x,y)}
+ if(most===1){if(dragging&&moved>5&&!pad.classList.contains("hold")){pad.classList.add("hold");flush();send({t:"button",b:"l",d:true});buzz()}
+  const k=1.1+Math.min(v*1.35,3.2);mx+=dx*k;my+=dy*k}
+ else if(most===2&&moved>4&&T.size){sx+=dx/T.size*1.4;sy+=dy/T.size*1.4}
+ soon()},{passive:false});
+function lift(e){e.preventDefault();let vy=0;for(const t of e.changedTouches){vy=T.get(t.identifier)?.vy||vy;T.delete(t.identifier)}
+ if(T.size)return;const tap=moved<9&&e.timeStamp-began<280&&e.type==="touchend";dragging=false;
+ if(pad.classList.contains("hold")){flush();send({t:"button",b:"l",d:false});pad.classList.remove("hold");return}
+ if(tap){click(most===1?"l":most===2?"r":"m");lastTap=most===1?e.timeStamp:0}
+ else{lastTap=0;if(most===2&&Math.abs(vy)>.35){let s=vy*19;const go=()=>{sy+=s;s*=.94;flush();if(Math.abs(s)>.6)glide=requestAnimationFrame(go)};go()}}}
+pad.addEventListener("touchend",lift,{passive:false});pad.addEventListener("touchcancel",lift,{passive:false});
+/* a mouse or pen, for tablets */
+let mouse=null;pad.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){mouse={x:e.clientX,y:e.clientY,m:0,b:e.button};pad.setPointerCapture(e.pointerId);pad.classList.add("used")}});
+pad.addEventListener("pointermove",e=>{if(mouse){const x=e.clientX-mouse.x,y=e.clientY-mouse.y;mouse.x=e.clientX;mouse.y=e.clientY;mouse.m+=Math.hypot(x,y);mx+=x*1.4;my+=y*1.4;soon()}});
+pad.addEventListener("pointerup",()=>{if(mouse){if(mouse.m<5)click(mouse.b===2?"r":"l");mouse=null}});
+pad.addEventListener("wheel",e=>{e.preventDefault();sx-=e.deltaX/2;sy-=e.deltaY/2;soon()},{passive:false});
+pad.addEventListener("contextmenu",e=>e.preventDefault());
+for(const n of["gesturestart","dblclick"])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+
+/* ---- keyboard ----
+   Phones rewrite whole words while typing, so the field is compared with what was there before and
+   only the difference is sent. A hidden character in front makes Backspace work on an empty field. */
+const F=$("field"),Z="\u200b";let was=Z,mods=[],composing=false;F.value=Z;
+F.addEventListener("compositionstart",()=>composing=true);F.addEventListener("compositionend",()=>composing=false);
+F.addEventListener("input",()=>{const now=F.value,a=Array.from(was),b=Array.from(now);let p=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;
+ /* the PC's cursor is at the end, so a change in the middle is typed again from there */
+ for(let i=Math.min(a.length-p,300);i>0;i--)send({t:"key",k:"backspace"});
+ const text=b.slice(p).join("").replaceAll(Z,"");
+ if(mods.length&&/^[\x21-\x7e ]$/.test(text)){send({t:"key",k:[...mods,text===" "?"space":text.toLowerCase()].join("+")});unlock()}
+ else text.split("\n").forEach((s,i)=>{if(i)send({t:"key",k:"enter"});if(s)send({t:"text",s})});
+ was=now;if(!now.startsWith(Z)||now.includes("\n")||now.length>160&&!composing)F.value=was=Z});
+$("kb").onclick=()=>{const o=$("typing").hidden;$("typing").hidden=!o;$("kb").classList.toggle("down",o);if(o)F.focus();else F.blur()};
+function unlock(){mods=[];all("#keys .lock",b=>b.classList.remove("lock"))}
+for(const[n,k]of[["Esc","esc"],["Tab","tab"],["Ctrl","ctrl"],["Alt","alt"],["Shift","shift"],["Win","win"],["\u2190","left"],["\u2191","up"],["\u2193","down"],["\u2192","right"],["Del","delete"],["Home","home"],["End","end"],["Copy","ctrl+c"],["Paste","ctrl+v"],["Undo","ctrl+z"],["Alt+Tab","alt+tab"]]){
+ const b=document.createElement("button");b.className="key";b.textContent=n;b.addEventListener("pointerdown",e=>e.preventDefault());
+ b.onclick=()=>{if(["ctrl","alt","shift","win"].includes(k)){if(k==="win"&&mods.includes("win")){key("win");unlock();return}
+   mods=mods.includes(k)?mods.filter(x=>x!==k):[...mods,k];b.classList.toggle("lock",mods.includes(k));buzz()}
+  else{key([...(k.includes("+")?[]:mods),k].join("+"));unlock()}};$("keys").append(b)}
+
+/* ---- media ---- */
+let media=null,arts={},at=0,dragVol=false,dragSeek=false;
+const time=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s%60).padStart(2,"0")};
+const fill=(id,v)=>{$(id).querySelector("b").style.width=Math.max(0,Math.min(1,v||0))*100+"%"};
+const where=()=>{if(!media)return 0;const p=media.pos+(media.playing?(Date.now()-at)/1000*(media.rate||1):0);return media.dur>0?Math.min(p,media.dur):p};
+function pic(e,s){const src=media&&media.art!=null&&arts.id===media.art?arts.src:null;e.style.backgroundImage=src?"url("+src+")":"";e.replaceChildren(...(src?[]:[icon(media?"volume-2":"monitor",s)]))}
+function head(){$("line").textContent=media?media.title||media.app:pc;pic($("mini"),16)}
+function song(){head();pic($("art"),54);$("title").textContent=media?media.title||media.app:"Nothing playing";$("artist").textContent=media?media.artist||media.app:"";
+ put("b-play",media&&media.playing?"pause":"play",32);$("b-prev").disabled=!!media&&!media.prev;$("b-next").disabled=!!media&&!media.next;$("end").textContent=media&&media.dur>0?time(media.dur):"";tick()}
+function tick(){if(dragSeek)return;const p=where();$("now").textContent=time(p);fill("seek",media&&media.dur>0?p/media.dur:0)}
+setInterval(()=>{if(media&&media.playing&&!$("p-media").hidden)tick()},500);
+function slider(id,on,live){const e=$(id),v=x=>{const r=e.getBoundingClientRect();return Math.max(0,Math.min(1,(x-r.left)/r.width))},move=x=>{const f=v(x);fill(id,f);live(f)};
+ e.addEventListener("pointerdown",p=>{e.setPointerCapture(p.pointerId);e.classList.add("on");on(true);move(p.clientX)});
+ e.addEventListener("pointermove",p=>{if(e.classList.contains("on"))move(p.clientX)});
+ for(const n of["pointerup","pointercancel"])e.addEventListener(n,p=>{if(!e.classList.contains("on"))return;e.classList.remove("on");on(false,v(p.clientX))})}
+let volAt=0;const setVol=v=>send({t:"do",a:"vol",v});
+slider("vol",(d,f)=>{dragVol=d;if(!d)setVol(f)},f=>{if(Date.now()-volAt>45){volAt=Date.now();setVol(f)}});
+slider("seek",(d,f)=>{dragSeek=d;if(!d&&media&&media.dur>0&&media.seek){media.pos=f*media.dur;at=Date.now();act("seek",media.pos)}},f=>{if(media&&media.dur>0)$("now").textContent=time(f*media.dur)});
+
+/* ---- apps ---- */
+let apps={pins:[],all:[]};
+function grid(){const q=$("q").value.trim().toLowerCase(),pin=new Map(apps.pins.map(a=>[a.id,a])),of=a=>pin.get(a[0])||{id:a[0],name:a[1]},first=a=>a[1].toLowerCase().startsWith(q);
+ const l=q?apps.all.filter(a=>a[1].toLowerCase().includes(q)).sort((a,b)=>first(b)-first(a)).slice(0,60).map(of):apps.pins.length?apps.pins:apps.all.slice(0,60).map(of);
+ $("grid").replaceChildren(...l.map(a=>{const b=document.createElement("button"),i=document.createElement("em"),n=document.createElement("span");if(a.icon)i.style.backgroundImage="url("+a.icon+")";else i.textContent=(Array.from(a.name)[0]||"?").toUpperCase();n.textContent=a.name;b.append(i,n);b.onclick=()=>act("open",a.id);return b}));
+ if(!l.length){const p=document.createElement("p");p.className="note";p.textContent=q?"No app with that name.":"The PC is still listing its apps.";$("grid").append(p)}}
+$("q").oninput=grid;grid();
+
+/* ---- pc ---- */
+function gauges(m){const f=[["Processor",m.cpu,"%"],["Graphics",m.gpu,"%"],["Memory",m.ram,"%"],["Temperature",m.temp,"\u00b0C"]].filter(x=>x[1]!=null);
+ $("gauges").replaceChildren(...f.map(([n,v,u])=>{const d=document.createElement("div");d.className="gauge";const s=document.createElement("span"),b=document.createElement("b"),i=document.createElement("i"),w=document.createElement("u");s.textContent=n;b.textContent=v+u;w.style.width=Math.min(v,100)+"%";if(v>89)w.style.background="var(--bad)";i.append(w);d.append(s,b,i);return d}))}
+
+/* ---- talk timer ---- */
+let talk=0;const clock=()=>{$("clock").textContent=talk?time((Date.now()-talk)/1000):"0:00"};setInterval(clock,1000);
+const begin=()=>{talk=Date.now();clock()};$("clock").onclick=begin;$("s-start").addEventListener("click",begin);
+
+for(const[i,n,s]of[["kb","keyboard",24],["b-prev","skip-back",28],["b-next","skip-forward",28],["b-mute","volume-2",22],["lens","search",19],["s-next","chevron-right",44],["s-back","chevron-left",22],["s-start","play",21],["s-black","square",21],["s-end","x",21],["v-play","play",40],["v-back","rotate-ccw",21],["v-fwd","rotate-cw",21],["v-full","maximize",21],["v-mute","volume-x",21],["v-esc","x",21],["v-down","volume-1",21],["v-up","volume-2",21],["v-cc","captions",21],["g-bar","gamepad-2",21],["g-clip","video",21],["g-rec","circle-dot",21],["g-shot","camera",21],["g-tab","app-window",21],["g-mic","mic",21],["c-desk","monitor",21],["c-shot","camera",21],["c-mic","mic",21],["c-lock","lock",20]])put(i,n,s);
+let first="pad";try{first=sessionStorage.p||"pad"}catch(e){}show(first);song();connect();
+</script>
+</body>
+</html>

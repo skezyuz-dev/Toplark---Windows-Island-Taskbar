@@ -1,0 +1,31 @@
+//! Widgets, both as tiles in the ledge and on the desktop.
+mod calc;
+mod claude;
+mod clocks;
+mod days;
+mod desktop;
+mod kinds;
+mod layouts;
+mod lists;
+mod looks;
+mod money;
+mod music;
+mod net;
+mod photos;
+mod sky;
+mod system;
+mod textarea;
+mod tile;
+mod timer;
+mod util;
+mod weather;
+mod words;
+
+pub use calc::{evaluate, format_number};
+pub use desktop::DesktopWidget;
+pub use kinds::{has_styles, kind_icon, kind_name, layouts, starter, style_name, text_hint};
+pub use looks::{corners_name, face_name, has_card, has_corners, look_name};
+pub use sky::{moon_name, moon_phase};
+pub use textarea::TextArea;
+pub use tile::Tile;
+pub use util::{step, Hover};

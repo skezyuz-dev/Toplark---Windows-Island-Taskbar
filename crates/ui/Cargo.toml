@@ -1,0 +1,10 @@
+[package]
+name = "toplark-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+toplark-gfx.workspace = true
+toplark-model.workspace = true
